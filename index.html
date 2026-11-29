@@ -801,6 +801,70 @@
           }
           syncSoundButtonUI();
           showToast(QuillSoundEngine.muted ? '깃펜 소리가 꺼졌습니다.' : '깃펜 소리가 켜졌습니다.');
+        });
+      }
+
+      // 보안 API 키 설정 모달 제어
+      const apiKeyModal = document.getElementById('apiKeyModal');
+      const openApiModalBtn = document.getElementById('openApiModalBtn');
+      const closeApiModalBtn = document.getElementById('closeApiModalBtn');
+      const cancelApiModalBtn = document.getElementById('cancelApiModalBtn');
+      const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+      const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+
+      const closeApiModal = () => {
+        if (apiKeyModal) apiKeyModal.classList.add('hidden');
+      };
+      if (openApiModalBtn) {
+        openApiModalBtn.addEventListener('click', () => {
+          if (apiKeyInput) {
+            apiKeyInput.value = localStorage.getItem('ghostwriter_custom_api_key') || '';
+          }
+          if (apiKeyModal) apiKeyModal.classList.remove('hidden');
+        });
+      }
+      if (closeApiModalBtn) closeApiModalBtn.addEventListener('click', closeApiModal);
+      if (cancelApiModalBtn) cancelApiModalBtn.addEventListener('click', closeApiModal);
+      if (saveApiKeyBtn) {
+        saveApiKeyBtn.addEventListener('click', () => {
+          const val = (apiKeyInput?.value || '').trim();
+          if (!val || !val.startsWith('sk-')) {
+            showToast('올바른 OpenAI API 키(sk-...)를 입력해 주세요.');
+            return;
+          }
+          localStorage.setItem('ghostwriter_custom_api_key', val);
+          currentApiKey = resolveGhostwriterKey();
+          syncApiKeyStatusUI();
+          closeApiModal();
+          showToast('개인 API 키가 현재 기기에 안전하게 저장되었습니다.');
+        });
+      }
+      if (clearApiKeyBtn) {
+        clearApiKeyBtn.addEventListener('click', () => {
+          localStorage.removeItem('ghostwriter_custom_api_key');
+          if (apiKeyInput) apiKeyInput.value = '';
+          currentApiKey = resolveGhostwriterKey();
+          syncApiKeyStatusUI();
+          closeApiModal();
+          showToast('저장된 개인 API 키가 삭제되었습니다.');
+        });
+      }
+
+      // 해석 힌트 보기/숨기기 토글
+      const toggleHintBtn = document.getElementById('toggleHintBtn');
+      if (toggleHintBtn) {
+        toggleHintBtn.addEventListener('click', () => {
+          showHints = !showHints;
+          const hints = document.querySelectorAll('.stanza-hint');
+          hints.forEach(h => h.classList.toggle('hidden', !showHints));
+          const hintLabel = document.getElementById('hintBtnLabel');
+          if (hintLabel) {
+            hintLabel.textContent = showHints ? '해석 힌트 숨기기' : '해석 힌트 보기';
+          }
+        });
+      }
+
       // 양피지 이미지 저장 (모바일 사진첩 / Web Share / 데스크톱 다운로드 통합 지원)
       const saveImageBtn = document.getElementById('saveImageBtn');
       const imagePreviewModal = document.getElementById('imagePreviewModal');
@@ -809,21 +873,39 @@
       const doneImageModalBtn = document.getElementById('doneImageModalBtn');
       const shareImageModalBtn = document.getElementById('shareImageModalBtn');
       let latestImageFile = null;
+      let latestDataUrl = '';
+      let latestFileName = '천사의자동필기_예언시.png';
 
       const closeImageModal = () => {
         if (imagePreviewModal) imagePreviewModal.classList.add('hidden');
       };
       if (closeImageModalBtn) closeImageModalBtn.addEventListener('click', closeImageModal);
       if (doneImageModalBtn) doneImageModalBtn.addEventListener('click', closeImageModal);
+
+      // 모달 안의 [공유 / 사진첩 저장] 버튼 클릭 시 사용자 직접 탭 제스처로 즉시 공유 시트 호출
       if (shareImageModalBtn) {
         shareImageModalBtn.addEventListener('click', async () => {
-          if (!latestImageFile || !navigator.share) return;
-          try {
-            await navigator.share({
-              files: [latestImageFile],
-              title: '천사의 자동필기 예언시'
-            });
-          } catch (e) {}
+          if (latestImageFile && navigator.share && navigator.canShare && navigator.canShare({ files: [latestImageFile] })) {
+            try {
+              await navigator.share({
+                files: [latestImageFile],
+                title: '천사의 자동필기 예언시'
+              });
+              showToast('공유 시트에서 [이미지 저장]을 선택하면 사진첩에 저장됩니다.');
+              return;
+            } catch (e) {
+              if (e && e.name === 'AbortError') return;
+            }
+          }
+          if (latestDataUrl) {
+            const link = document.createElement('a');
+            link.download = latestFileName;
+            link.href = latestDataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('이미지 다운로드가 요청되었습니다.');
+          }
         });
       }
 
@@ -836,51 +918,39 @@
           const area = document.getElementById('parchmentCaptureArea');
           showToast('양피지 두루마리를 이미지로 인화하는 중...');
           try {
+            // 캡처 전 애니메이트/블러 잔상 방지를 위해 잠시 안정화
             const canvas = await html2canvas(area, {
               backgroundColor: '#0b0a0f',
               scale: 2,
               useCORS: true,
+              allowTaint: true,
               logging: false
             });
             const safeName = (currentProphecyData?.name || '예언시').replace(/\s+/g, '_');
-            const fileName = `천사의자동필기_${safeName}.png`;
-            const dataUrl = canvas.toDataURL('image/png');
-            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            latestFileName = `천사의자동필기_${safeName}.png`;
+            latestDataUrl = canvas.toDataURL('image/png');
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1);
 
-            // 1. 모바일 환경: Web Share API(사진 저장 시트) 우선 시도 후 미리보기 모달 제공
             if (isMobile) {
               const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-              if (blob && navigator.canShare && navigator.share) {
-                const file = new File([blob], fileName, { type: 'image/png' });
-                if (navigator.canShare({ files: [file] })) {
-                  latestImageFile = file;
-                  if (shareImageModalBtn) shareImageModalBtn.classList.remove('hidden');
-                  try {
-                    await navigator.share({
-                      files: [file],
-                      title: '천사의 자동필기 예언시'
-                    });
-                    showToast('공유 메뉴에서 [이미지 저장]을 누르면 사진첩에 보관됩니다.');
-                    return;
-                  } catch (shareErr) {
-                    if (shareErr && shareErr.name === 'AbortError') return;
-                  }
-                }
+              if (blob) {
+                latestImageFile = new File([blob], latestFileName, { type: 'image/png' });
               }
-
-              // 인앱 브라우저(카카오톡 등)처럼 파일 공유가 막힌 경우 길게 눌러 저장할 수 있는 모달 표시
               if (generatedParchmentImg && imagePreviewModal) {
-                generatedParchmentImg.src = dataUrl;
+                generatedParchmentImg.src = latestDataUrl;
+                if (shareImageModalBtn) {
+                  shareImageModalBtn.classList.remove('hidden');
+                }
                 imagePreviewModal.classList.remove('hidden');
-                showToast('이미지를 길게 눌러 사진첩에 저장해 주세요.');
+                showToast('이미지를 길게 눌러 [사진에 저장]하거나 아래 버튼을 눌러주세요.');
               }
               return;
             }
 
-            // 2. PC 데스크톱 환경: 즉시 파일 다운로드
+            // PC 데스크톱 환경: 즉시 파일 다운로드
             const link = document.createElement('a');
-            link.download = fileName;
-            link.href = dataUrl;
+            link.download = latestFileName;
+            link.href = latestDataUrl;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
