@@ -355,13 +355,6 @@
             <h3 id="prophecyTitle" class="text-xl sm:text-2xl font-bold font-myeongjo text-ink tracking-wide">
               2026년 12월의 예언시
             </h3>
-            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2.5 text-xs text-amber-950/80 font-medium">
-              <span id="metaName">대상: -</span>
-              <span>•</span>
-              <span id="metaBirth">생일: -</span>
-              <span>•</span>
-              <span id="metaBlood">혈액형: -</span>
-            </div>
           </div>
 
           <!-- 예언시 본문 리스트 (타자기 효과로 한 줄씩 생성됨) -->
@@ -617,7 +610,7 @@
       const label = document.getElementById('apiKeyStatusLabel');
       if (!label) return;
       const hasCustom = Boolean((localStorage.getItem('ghostwriter_custom_api_key') || '').trim());
-      label.textContent = hasCustom ? '개인 키 활성' : 'API 연결됨';
+      label.textContent = hasCustom ? 'OpenAI 개인 키 활성' : '실시간 AI 활성';
     }
 
     function sleep(ms) {
@@ -968,7 +961,6 @@
           if (!currentProphecyData) return;
           const lines = [
             `[천사의 자동필기 - ${currentProphecyData.title}]`,
-            `대상: ${currentProphecyData.name} | 생일: ${currentProphecyData.birth} | 혈액형: ${currentProphecyData.blood}형`,
             ''
           ];
           currentProphecyData.stanzas.forEach((s, idx) => {
@@ -1056,6 +1048,7 @@
       let displayBlood = rawBlood ? `${rawBlood}형` : '불명';
       let titleText = `${year}년 ${month}월의 예언시`;
       let usedFallback = false;
+      let fallbackReason = '';
 
       if (preset) {
         await sleep(900);
@@ -1070,7 +1063,7 @@
         };
       } else {
         try {
-          prophecyResult = await fetchProphecyFromOpenAI({
+          prophecyResult = await fetchProphecyRealtimeAI({
             name: rawName,
             birth: rawBirth,
             blood: rawBlood,
@@ -1080,6 +1073,7 @@
           });
         } catch (err) {
           usedFallback = true;
+          fallbackReason = err?.message || '연결 지연';
           prophecyResult = generateFallbackProphecy({
             name: rawName,
             birth: rawBirth,
@@ -1099,9 +1093,6 @@
       };
 
       document.getElementById('prophecyTitle').textContent = titleText;
-      document.getElementById('metaName').textContent = `대상: ${displayName}`;
-      document.getElementById('metaBirth').textContent = `생일: ${displayBirth}`;
-      document.getElementById('metaBlood').textContent = `혈액형: ${displayBlood}`;
 
       const luckyBox = document.getElementById('luckyBlessingBox');
       luckyBox.classList.add('hidden');
@@ -1122,27 +1113,39 @@
       isWriting = false;
 
       if (usedFallback) {
-        showToast('천사의 영감이 내장 서고와 공명하여 예언을 완성했습니다.');
+        showToast(`AI 통신 제한(${fallbackReason})으로 내장 서고 예언이 집필되었습니다.`);
       }
     }
 
     /**
-     * OpenAI API를 호출해 대상자 맞춤형 4~5연 예언시 및 행운의 점괘 생성
+     * 지수 백오프 기반 fetch 유틸리티
      */
-    async function fetchProphecyFromOpenAI({ name, birth, blood, year, month, weekCount }) {
-      const apiKey = resolveGhostwriterKey();
-      if (!apiKey || !apiKey.startsWith('sk-')) {
-        throw new Error('Missing API Key');
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const res = await fetch(url, options);
+        if (res.ok) return res;
+        if (attempt === maxRetries || (res.status !== 429 && res.status < 500)) {
+          return res;
+        }
+        await sleep(delay);
+        delay *= 2;
       }
+    }
 
+    /**
+     * 실시간 AI 예언시 생성 (개인 OpenAI 키가 있으면 OpenAI 우선 호출, 없으면 Gemini 3 Flash 실시간 호출)
+     */
+    async function fetchProphecyRealtimeAI({ name, birth, blood, year, month, weekCount }) {
       const allowedChars = HXH_LUCKY_CHARACTERS.map(c => c.name).join(', ');
       const systemPrompt = `당신은 헌터×헌터의 넨 능력 '천사의 자동필기(러블리 고스트 라이터)'입니다.
-사용자의 이름, 생년월일, 혈액형, 기준 월 정보를 바탕으로 해당 월의 주 수(${weekCount}주)에 맞춰 총 ${weekCount}연으로 구성된 신비롭고 시적인 예언시를 작성하세요.
+사용자의 이름, 생년월일, 혈액형, 기준 월 정보를 영감의 매개로 삼되, 해당 월의 주 수(${weekCount}주)에 맞춰 총 ${weekCount}연으로 구성된 신비롭고 시적인 예언시를 작성하세요.
 규칙:
 1. 각 연은 해당 월의 1주차부터 ${weekCount}주차까지 일어날 사건이나 흐름을 은유적·상징적인 시구(3~4행)로 표현합니다.
-2. 각 연마다 실제 생활에서의 조언을 담은 'hint'를 1~2문장으로 작성합니다.
-3. luckyCharacter.name은 반드시 다음 12명 중 정확히 1명만 선택하세요: [${allowedChars}]
-4. 반드시 아래 JSON 형식으로만 응답하세요:
+2. 시구, 해석(hint), 행운의 물건 설명(luckyItem.reason), 행운의 캐릭터 설명(luckyCharacter.reason) 어디에도 대상자의 이름, 출생연도·생년월일 숫자, 혈액형(A형, B형, O형, AB형 등)을 직접 언급하지 마세요.
+3. 각 연마다 실제 생활에서의 조언을 담은 'hint'를 1~2문장으로 작성합니다.
+4. luckyCharacter.name은 반드시 다음 12명 중 정확히 1명만 선택하세요: [${allowedChars}]
+5. 반드시 아래 JSON 형식으로만 응답하세요:
 {
   "stanzas": [
     { "week": 1, "verse": "시구 줄바꿈 포함", "hint": "현실적 해석 힌트" }
@@ -1150,43 +1153,71 @@
   "luckyItem": { "name": "행운의 물건 이름", "reason": "추천 이유 1문장" },
   "luckyCharacter": { "name": "12인 중 정확한 이름", "reason": "추천 이유 1문장" }
 }`;
+      const geminiPayload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          temperature: 0.95,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              stanzas: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    week: { type: "INTEGER" },
+                    verse: { type: "STRING" },
+                    hint: { type: "STRING" }
+                  },
+                  required: ["week", "verse", "hint"]
+                }
+              },
+              luckyItem: {
+                type: "OBJECT",
+                properties: {
+                  name: { type: "STRING" },
+                  reason: { type: "STRING" }
+                },
+                required: ["name", "reason"]
+              },
+              luckyCharacter: {
+                type: "OBJECT",
+                properties: {
+                  name: { type: "STRING" },
+                  reason: { type: "STRING" }
+                },
+                required: ["name", "reason"]
+              }
+            },
+            required: ["stanzas", "luckyItem", "luckyCharacter"]
+          }
+        }
+      };
 
-      const userPrompt = `예언 대상자:
-- 이름: ${name}
-- 생년월일: ${birth}
-- 혈액형: ${blood}형
-- 기준 월: ${year}년 ${month}월 (총 ${weekCount}주, 반드시 ${weekCount}개의 연을 작성할 것)`;
-
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      const geminiRes = await fetchWithBackoff(geminiUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          temperature: 0.92,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
-          ]
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(geminiPayload)
       });
 
-      if (!response.ok) {
-        throw new Error(`OpenAI API Error: ${response.status}`);
+      if (!geminiRes.ok) {
+        throw new Error(`HTTP ${geminiRes.status}`);
       }
 
-      const data = await response.json();
-      const rawContent = data?.choices?.[0]?.message?.content;
-      if (!rawContent) {
-        throw new Error('Empty API Response');
+      const geminiData = await geminiRes.json();
+      const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        throw new Error('응답 데이터 비어있음');
       }
 
-      const parsed = JSON.parse(rawContent);
-      if (!Array.isArray(parsed.stanzas) || parsed.stanzas.length === 0) {
-        throw new Error('Invalid Stanzas');
+      return parseAndNormalizeAIProphecy(JSON.parse(rawText), { name, birth, blood, month, weekCount });
+    }
+
+    function parseAndNormalizeAIProphecy(parsed, { name, birth, blood, month, weekCount }) {
+      if (!Array.isArray(parsed?.stanzas) || parsed.stanzas.length === 0) {
+        throw new Error('연 데이터 형식 오류');
       }
 
       const normalizedStanzas = parsed.stanzas.slice(0, weekCount).map((s, i) => ({
