@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>천사의 자동필기 - Lovely Ghostwriter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas (양피지 이미지 저장용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Google Fonts: Noto Serif KR & Nanum Myeongjo & Cinzel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Noto Serif KR"', '"Nanum Myeongjo"', 'serif'],
+            myeongjo: ['"Nanum Myeongjo"', 'serif'],
+            cinzel: ['"Cinzel"', 'serif'],
+          },
+          colors: {
+            obsidian: '#0b0a0f',
+            velvet: '#16131f',
+            parchment: '#f3e9d2',
+            parchmentDark: '#e2d1b0',
+            ink: '#221c18',
+            crimson: '#8a1c24',
+            ghostPink: '#f4a2b8',
+            ghostGlow: '#ffccd5',
+            antiqueGold: '#c5a059',
+          },
+          animation: {
+            'float': 'float 4s ease-in-out infinite',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'scribble': 'scribble 0.8s ease-in-out infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+              '50%': { transform: 'translateY(-10px) rotate(2deg)' },
+            },
+            scribble: {
+              '0%, 100%': { transform: 'translate(0, 0) rotate(-15deg)' },
+              '25%': { transform: 'translate(4px, -3px) rotate(-10deg)' },
+              '50%': { transform: 'translate(8px, 2px) rotate(-18deg)' },
+              '75%': { transform: 'translate(3px, 4px) rotate(-12deg)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 다크 오컬트 배경 및 양피지 질감 커스텀 스타일 */
+    body {
+      background-color: #0b0a0f;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(138, 28, 36, 0.15) 0%, transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(147, 51, 234, 0.12) 0%, transparent 50%),
+        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c5a059' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      color: #e8e2d5;
+      overflow-x: hidden;
+    }
+
+    /* 픽셀 아트 캐릭터 선명도 및 보라색 넨 오라 스타일 */
+    .pixel-nen-beast {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 0 14px rgba(147, 51, 234, 0.65)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
+    }
+
+    /* 고풍스러운 양피지 카드 스타일 */
+    .parchment-sheet {
+      background: linear-gradient(135deg, #f5ebd6 0%, #ebd9b4 50%, #e0c999 100%);
+      box-shadow: 
+        inset 0 0 50px rgba(101, 67, 33, 0.35),
+        inset 0 0 15px rgba(62, 39, 18, 0.45),
+        0 20px 50px rgba(0, 0, 0, 0.85);
+      color: #1f1916;
+      position: relative;
+    }
+
+    /* 양피지 미세 종이 노이즈 효과 */
+    .parchment-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.25;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.4'/%3E%3C/svg%3E");
+      border-radius: inherit;
+    }
+
+    /* 양피지 상하단 두루마리 말림 장식 */
+    .scroll-rod {
+      background: linear-gradient(90deg, #2b1d12 0%, #5c3e26 25%, #8c6239 50%, #5c3e26 75%, #2b1d12 100%);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.7);
+    }
+
+    /* 잉크 번짐 효과 텍스트 */
+    .ink-text {
+      text-shadow: 0 0 1px rgba(31, 25, 22, 0.4);
+      transition: opacity 0.6s ease, filter 0.6s ease;
+    }
+
+    .ink-fade-in {
+      animation: inkBleed 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes inkBleed {
+      0% {
+        opacity: 0;
+        filter: blur(4px);
+        transform: translateY(4px);
+      }
+      100% {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+      }
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0a0f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3d332a;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #c5a059;
+    }
+
+    /* 픽셀 아트 캐릭터 선명도 유지 및 집필 중 반응형 애니메이션 */
+    .pixel-creature {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    @keyframes creatureWrite {
+      0%, 100% { transform: translateY(0px) scale(1) rotate(0deg); }
+      25% { transform: translateY(-6px) scale(1.04) rotate(-3deg); }
+      50% { transform: translateY(2px) scale(0.98) rotate(3deg); }
+      75% { transform: translateY(-4px) scale(1.03) rotate(-2deg); }
+    }
+
+    .animate-creature-write {
+      animation: creatureWrite 0.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="font-serif min-h-screen flex flex-col justify-between selection:bg-crimson selection:text-parchment">
+
+  <!-- 상단 네비게이션 / 설정 버튼 -->
+  <header class="w-full max-w-4xl mx-auto px-4 pt-6 pb-2 flex justify-end items-center z-10">
+    <button id="openSettingsBtn" class="flex items-center gap-1.5 text-xs text-stone-400 hover:text-ghostPink transition-colors bg-velvet/80 border border-stone-800 hover:border-ghostPink/40 px-3 py-1.5 rounded-full shadow-md">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      <span>API 키 설정</span>
+    </button>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="w-full max-w-3xl mx-auto px-4 py-4 flex-grow flex flex-col items-center">
+    
+    <!-- 타이틀 & 캐릭터 일러스트 -->
+    <section class="text-center mb-8 relative">
+      <!-- 보라색 크리처 캐릭터 (픽셀 아트 캔버스 렌더링으로 어디서나 깨짐 없이 즉시 표시) -->
+      <div id="characterWrapper" class="w-32 h-32 sm:w-36 sm:h-36 mx-auto mb-3 animate-float relative flex items-center justify-center">
+        <!-- 신비로운 보라빛 후광 효과 -->
+        <div class="absolute inset-3 bg-purple-600/25 rounded-full blur-xl"></div>
+        <canvas 
+          id="spiritCanvas" 
+          width="64" 
+          height="64" 
+          aria-label="예언의 정령" 
+          class="w-full h-full object-contain pixel-creature relative z-10 drop-shadow-[0_0_16px_rgba(168,85,247,0.6)]"
+        ></canvas>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-wider text-parchment drop-shadow-md">
+        천사의 자동필기
+      </h1>
+      <p class="text-base sm:text-lg font-myeongjo tracking-[0.25em] text-antiqueGold/90 mt-1.5">
+        天使の自動筆記
+      </p>
+    </section>
+
+    <!-- 입력 폼 카드 (운명의 서약서) -->
+    <section id="inputSection" class="w-full bg-velvet/90 border border-antiqueGold/30 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-sm transition-all duration-500">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-4 mb-6">
+        <h2 class="text-lg font-semibold text-antiqueGold flex items-center gap-2">
+          <span class="text-ghostPink">✦</span> 예언 대상자 정보 기입
+        </h2>
+      </div>
+
+      <form id="prophecyForm" class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <!-- 이름 입력 -->
+          <div>
+            <label for="targetName" class="block text-xs font-medium text-stone-300 mb-1.5">
+              1. 대상의 이름 <span class="text-crimson">*</span>
+            </label>
+            <input 
+              type="text" 
+              id="targetName" 
+              required
+              placeholder="예: 클로로 루실후르" 
+              class="w-full bg-obsidian/90 border border-stone-700 focus:border-ghostPink rounded-xl px-4 py-3 text-parchment placeholder-stone-600 focus:outline-none focus:ring-1 focus:ring-ghostPink transition-colors"
+            />
+          </div>
+
+          <!-- 생년월일 입력 -->
+          <div>
+            <label for="targetBirth" class="block text-xs font-medium text-stone-300 mb-1.5">
+              2. 생년월일 <span class="text-stone-500 text-[11px]">(특정 인물 제외 필수)</span>
+            </label>
+            <input 
+              type="date" 
+              id="targetBirth" 
+              class="w-full bg-obsidian/90 border border-stone-700 focus:border-ghostPink rounded-xl px-4 py-3 text-parchment focus:outline-none focus:ring-1 focus:ring-ghostPink transition-colors [color-scheme:dark]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <!-- 혈액형 선택 -->
+          <div>
+            <label class="block text-xs font-medium text-stone-300 mb-1.5">
+              3. 혈액형 <span class="text-stone-500 text-[11px]">(특정 인물 제외 필수)</span>
+            </label>
+            <div class="grid grid-cols-4 gap-2" id="bloodTypeGroup">
+              <button type="button" data-blood="A" class="blood-btn py-2.5 rounded-xl border border-stone-700 bg-obsidian/80 text-stone-300 hover:border-ghostPink/60 transition-all font-cinzel font-bold">A</button>
+              <button type="button" data-blood="B" class="blood-btn py-2.5 rounded-xl border border-stone-700 bg-obsidian/80 text-stone-300 hover:border-ghostPink/60 transition-all font-cinzel font-bold">B</button>
+              <button type="button" data-blood="O" class="blood-btn py-2.5 rounded-xl border border-stone-700 bg-obsidian/80 text-stone-300 hover:border-ghostPink/60 transition-all font-cinzel font-bold">O</button>
+              <button type="button" data-blood="AB" class="blood-btn py-2.5 rounded-xl border border-stone-700 bg-obsidian/80 text-stone-300 hover:border-ghostPink/60 transition-all font-cinzel font-bold">AB</button>
+            </div>
+            <input type="hidden" id="targetBlood" required />
+          </div>
+
+          <!-- 예언 기준 월 선택 -->
+          <div>
+            <label for="targetMonth" class="block text-xs font-medium text-stone-300 mb-1.5">
+              4. 예언을 볼 기준 월
+            </label>
+            <select 
+              id="targetMonth" 
+              class="w-full bg-obsidian/90 border border-stone-700 focus:border-ghostPink rounded-xl px-4 py-3 text-parchment focus:outline-none focus:ring-1 focus:ring-ghostPink transition-colors"
+            >
+              <!-- JS로 동적 생성 (현재 월 ~ 향후 12개월) -->
+            </select>
+          </div>
+        </div>
+
+        <!-- 안내 문구 -->
+        <p class="text-[11px] text-stone-400 bg-obsidian/60 p-3 rounded-xl border border-stone-800/80 leading-relaxed">
+          ※ 한 달은 4~5주로 이루어져 있기에, 예언시는 총 4~5연(행)으로 자동 집필됩니다. 각 구절은 해당 월의 1주차부터 마지막 주차까지 다가올 운명의 흐름을 은유합니다.
+        </p>
+
+        <!-- 집필 시작 버튼 -->
+        <button 
+          type="submit" 
+          id="submitBtn"
+          class="w-full py-4 rounded-xl bg-gradient-to-r from-crimson via-[#a3222c] to-crimson hover:from-[#a3222c] hover:to-[#bd2834] text-parchment font-bold tracking-widest text-base shadow-[0_0_20px_rgba(138,28,36,0.5)] hover:shadow-[0_0_28px_rgba(244,162,184,0.4)] border border-ghostPink/30 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-ghostPink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+            <line x1="16" y1="8" x2="2" y2="22"></line>
+            <line x1="17.5" y1="15" x2="9" y2="15"></line>
+          </svg>
+          <span>예언 집필 시작</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- 집필 중 로딩 애니메이션 영역 -->
+    <section id="loadingSection" class="hidden w-full py-16 flex flex-col items-center justify-center text-center">
+      <div class="relative w-24 h-24 mb-6 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border-2 border-dashed border-ghostPink/40 animate-spin" style="animation-duration: 8s;"></div>
+        <!-- 움직이는 깃펜 아이콘 -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-ghostPink animate-scribble" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+          <line x1="16" y1="8" x2="2" y2="22"></line>
+          <line x1="17.5" y1="15" x2="9" y2="15"></line>
+        </svg>
+      </div>
+      <p id="loadingText" class="text-lg font-myeongjo text-parchment animate-pulse">
+        천사가 당신의 운명을 엿보고 있습니다...
+      </p>
+      <p class="text-xs text-stone-400 mt-2">손끝에 넨이 깃들며 양피지 위로 펜이 움직입니다</p>
+    </section>
+
+    <!-- 결과 화면: 양피지 두루마리 영역 -->
+    <section id="resultSection" class="hidden w-full mt-2 transition-all duration-700">
+      
+      <!-- 이미지 캡처 대상 영역 -->
+      <div id="parchmentCaptureArea" class="p-2 sm:p-4 bg-obsidian rounded-2xl">
+        <!-- 상단 두루마리 축 -->
+        <div class="h-4 sm:h-5 w-full scroll-rod rounded-full mx-auto relative z-10 flex items-center justify-between px-2">
+          <div class="w-2 h-2 rounded-full bg-antiqueGold/60"></div>
+          <div class="w-2 h-2 rounded-full bg-antiqueGold/60"></div>
+        </div>
+
+        <!-- 양피지 본문 -->
+        <div class="parchment-sheet mx-2 sm:mx-4 px-6 py-8 sm:px-12 sm:py-12 rounded-b-lg rounded-t-sm border-x border-amber-900/30">
+          
+          <!-- 예언서 헤더 -->
+          <div class="text-center border-b border-amber-950/25 pb-5 mb-7">
+            <p class="text-[11px] font-cinzel tracking-[0.3em] text-amber-900/70 uppercase mb-1">
+              Prophecy of Lovely Ghostwriter
+            </p>
+            <h3 id="prophecyTitle" class="text-xl sm:text-2xl font-bold font-myeongjo text-ink tracking-wide">
+              2026년 12월의 예언시
+            </h3>
+            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2.5 text-xs text-amber-950/80 font-medium">
+              <span id="metaName">대상: -</span>
+              <span>•</span>
+              <span id="metaBirth">생일: -</span>
+              <span>•</span>
+              <span id="metaBlood">혈액형: -</span>
+            </div>
+          </div>
+
+          <!-- 예언시 본문 리스트 (타자기 효과로 한 줄씩 생성됨) -->
+          <div id="poemContainer" class="space-y-6 font-myeongjo text-base sm:text-lg leading-relaxed text-ink min-h-[220px]">
+            <!-- JS로 연(Stanza)들이 삽입됨 -->
+          </div>
+
+          <!-- 예언서 하단 인장 및 경고문 -->
+          <div class="mt-10 pt-5 border-t border-amber-950/20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-amber-950/75">
+            <div class="italic text-center sm:text-left">
+              “예언을 피하고 싶다면, 시가 경고하는 행동을 삼가라.”
+            </div>
+            <!-- 붉은 왁스 인장 (Seal) -->
+            <div class="flex items-center">
+              <div class="w-9 h-9 rounded-full bg-crimson/90 border-2 border-red-950/40 shadow-inner flex items-center justify-center text-parchment font-cinzel font-bold text-xs select-none transform -rotate-12">
+                天
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 하단 두루마리 축 -->
+        <div class="h-4 sm:h-5 w-full scroll-rod rounded-full mx-auto relative z-10 flex items-center justify-between px-2">
+          <div class="w-2 h-2 rounded-full bg-antiqueGold/60"></div>
+          <div class="w-2 h-2 rounded-full bg-antiqueGold/60"></div>
+        </div>
+      </div>
+
+      <!-- 하단 컨트롤 버튼 바 -->
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <!-- 해석 힌트 토글 버튼 -->
+        <button id="toggleHintBtn" class="px-4 py-2.5 rounded-xl bg-velvet border border-antiqueGold/40 hover:border-antiqueGold text-antiqueGold text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 shadow-lg cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span id="hintBtnLabel">해석 힌트 보기</span>
+        </button>
+
+        <!-- 이미지 저장 버튼 -->
+        <button id="saveImageBtn" class="px-4 py-2.5 rounded-xl bg-velvet border border-ghostPink/40 hover:border-ghostPink text-ghostPink text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 shadow-lg cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>양피지 이미지 저장</span>
+        </button>
+
+        <!-- 텍스트 복사 버튼 -->
+        <button id="copyTextBtn" class="px-4 py-2.5 rounded-xl bg-velvet border border-stone-700 hover:border-stone-400 text-stone-300 text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 shadow-lg cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>예언시 복사</span>
+        </button>
+
+        <!-- 다시 점치기 버튼 -->
+        <button id="resetBtn" class="px-4 py-2.5 rounded-xl bg-crimson/20 border border-crimson/50 hover:bg-crimson/40 text-parchment text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 shadow-lg cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>다른 대상 점치기</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="w-full max-w-4xl mx-auto px-4 py-4"></footer>
+
+  <!-- 커스텀 토스트 메시지 박스 (alert 대신 사용) -->
+  <div id="toastBox" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+    <div id="toastContent" class="bg-velvet border border-ghostPink/60 text-parchment px-5 py-3 rounded-full shadow-2xl text-xs sm:text-sm flex items-center gap-2">
+      <span class="text-ghostPink">✦</span>
+      <span id="toastMessage">알림 메시지</span>
+    </div>
+  </div>
+
+  <!-- API 키 설정 모달 -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-velvet border border-antiqueGold/40 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-stone-800 pb-3 mb-4">
+        <h3 class="text-base font-bold text-antiqueGold">OpenAI API 키 설정</h3>
+        <button id="closeSettingsBtn" class="text-stone-400 hover:text-white text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-stone-400 mb-4 leading-relaxed">
+        예언시 자동 집필을 위해 OpenAI API 키를 사용합니다. 기본 키가 설정되어 있으나, 원하실 경우 본인의 API 키로 변경하여 저장할 수 있습니다.
+      </p>
+      <div class="space-y-3">
+        <label class="block text-xs text-stone-300">API Key (sk-...)</label>
+        <input 
+          type="password" 
+          id="apiKeyInput" 
+          class="w-full bg-obsidian border border-stone-700 rounded-xl px-3 py-2.5 text-xs text-parchment focus:border-ghostPink focus:outline-none"
+          placeholder="sk-proj-..."
+        />
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="restoreDefaultKeyBtn" type="button" class="px-3 py-2 rounded-lg text-xs text-stone-400 hover:text-stone-200 border border-stone-800">
+            기본 키로 복원
+          </button>
+          <button id="saveApiKeyBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-ghostPink text-obsidian hover:bg-ghostGlow transition-colors">
+            저장하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 천사의 자동필기 (Lovely Ghostwriter) 핵심 로직
+     */
+    const DEFAULT_API_KEY = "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";
+    
+    // 원작 등장인물 전용 고정 예언시 데이터베이스
+    const PRESET_PROPHECIES = {
+      chrollo: {
+        aliases: ['클로로루실후르', '클로로'],
+        displayName: '클로로 루실후르',
+        birth: '불명',
+        blood: 'AB',
+        stanzas: [
+          {
+            label: '제1연',
+            subLabel: '동짓달의 장례',
+            verse: '소중한 달력의 한 부분이 빠져\n남겨진 달들은 성대한 장례를 치르리\n상복 입은 악단이 연주하는 선율에\n동짓달은 높고도 조용하게 실려간다',
+            hint: '여단원(달력) 중 소중한 동료를 잃게 되며, 남은 단원들이 진혼곡과 같은 대규모 학살로 그 죽음을 애도하게 됨을 암시합니다.'
+          },
+          {
+            label: '제2연',
+            subLabel: '붉은 눈과 우위',
+            verse: '국화가 잎사귀채 말라 떨어지고,\n피묻은 붉은 눈은 땅에 눕지만,\n그래도 당신의 우위는 흔들림이 없다.\n남은 손발이 반토막이 된다해도',
+            hint: '9월(국화)의 단원이 쓰러지고 쿠르타족의 붉은 눈과 충돌하여 여단의 수족이 절반으로 줄어들더라도, 단장인 당신의 지배력은 유지됩니다.'
+          },
+          {
+            label: '제3연',
+            subLabel: '동쪽의 인연',
+            verse: '막간극에 흥겨워 하자.\n새로 친구를 찾는 것도 좋으리\n가려면 동쪽으로 가라.\n분명 기다리는 이를 만날 수 있으리',
+            hint: '잠시 소란을 즐기며 새로운 동료나 넨을 지워줄 제넨사를 찾고자 한다면, 동쪽(그리드 아일랜드)으로 향할 때 기다리는 자를 만나게 됩니다.'
+          }
+        ]
+      },
+      nobunaga: {
+        aliases: ['노부나가하자마', '노부나가'],
+        displayName: '노부나가 하자마',
+        birth: '불명',
+        blood: 'B',
+        stanzas: [
+          {
+            label: '제1연',
+            subLabel: '홀로 쫓는 그림자',
+            verse: '소중한 달력의 한 부분이 빠져\n남겨진 달들은 성대히 장사를 지내리.\n함께하지 못한 정월은 혼자\n동짓달의 그림자를 쫓는다',
+            hint: '11월(동짓달, 우보긴)을 잃은 슬픔 속에 홀로 남겨진 1월(정월, 노부나가)은 복수를 위해 그 그림자를 집요하게 추적하게 됩니다.'
+          },
+          {
+            label: '제2연',
+            subLabel: '멈추지 않는 거미',
+            verse: '국화가 잎사귀채 말라 떨어지고,\n피 묻은 붉은 눈은 땅에 눕지만,\n그래도 거미는 멈추지 않는다.\n남은 손 발이 반 토막이 된다해도',
+            hint: '9월(국화, 파크노다)이 희생되고 사슬잡이와의 혈투로 단원의 절반을 잃는 위기가 닥쳐도 거미의 행보는 결코 멈추지 않습니다.'
+          }
+        ]
+      },
+      shizuku: {
+        aliases: ['시즈크무라사키', '시즈크'],
+        displayName: '시즈크 무라사키',
+        birth: '불명',
+        blood: 'O',
+        stanzas: [
+          {
+            label: '제1연',
+            subLabel: '비석의 피',
+            verse: '소중한 달력의 한 부분이 빠져\n남겨진 달들은 성대히 장사를 지내리\n그대는 동료와 비석에 피를 자아내니\n동짓달이 외롭지는 않겠네',
+            hint: '동료들과 함께 벌이는 피비린내 나는 보복으로 먼저 떠난 동짓달(우보긴)의 넋을 위로하게 됩니다.'
+          },
+          {
+            label: '제2연',
+            subLabel: '고독의 경고',
+            verse: '검은 상품만 다루는 수납장에서\n그대는 영원한 잠을 강요당한다\n무엇보다 고독을 두려워하라\n단 둘인 것만큼 무서운 것은 없으니',
+            hint: '어두운 밀실이나 수납공간에서 적과 단둘이 마주치면 치명적인 죽음을 맞이할 수 있으니, 절대로 혼자 고립되지 마십시오.'
+          }
+        ]
+      },
+      shalnark: {
+        aliases: ['샤르나크류세이', '샤르나크'],
+        displayName: '샤르나크 류세이',
+        birth: '불명',
+        blood: 'O',
+        stanzas: [
+          {
+            label: '제1연',
+            subLabel: '침묵하는 수화기',
+            verse: '전화를 걸어서는\n안된다.\n가장 중요한 순간에\n연결되지 않을 테니.',
+            hint: '결정적인 위기의 순간에 통신 수단이 무력화되어 동료와 연락이 닿지 않을 것이니 전화를 거는 행동을 삼가야 합니다.'
+          },
+          {
+            label: '제2연',
+            subLabel: '죽음의 신의 연락',
+            verse: '전화를 받는 것도\n권하고 싶지 않다.\n3번에 1번은\n죽음의 신에게 연락될 테니.',
+            hint: '걸려오는 전화를 받는 것조차 치명적인 함정과 연결될 수 있으므로, 통신 기기를 통한 접촉을 극도로 경계하십시오.'
+          }
+        ]
+      },
+      hisoka: {
+        aliases: ['히소카모로', '히소카'],
+        displayName: '히소카 모로',
+        birth: '6월 6일',
+        blood: 'B',
+        stanzas: [
+          {
+            label: '제1연',
+            subLabel: '붉은 눈의 거래',
+            verse: '붉은 눈의 손님이 그대의 가게를 찾는다.\n반은 천사지만, 반은 죽음의 신\n달들의 비밀을 팔면 좋으리.\n동짓달의 그것을 특히 기뻐하리라.',
+            hint: '복수심을 품은 쿠르타족(크라피카)이 정보를 구하러 찾아올 것이며, 여단 멤버들의 능력(특히 죽은 우보긴의 정보)을 넘기면 거래가 성사됨을 뜻합니다.'
+          },
+          {
+            label: '제2연',
+            subLabel: '역십자와의 독대',
+            verse: '뜨거운 햇빛에 그 손님의 중개로\n역십자(逆十字)인 남자와 단 둘이 되리라.\n거짓 4월은 달력에서 벗겨지고\n이제 남은 것은 6장이 된다',
+            hint: '붉은 눈의 손님이 주선한 기회를 통해 마침내 역십자 문신의 단장(클로로)과 단둘이 대결하게 되며, 가짜 4월의 가면은 벗겨집니다.'
+          }
+        ]
+      },
+      pakunoda: {
+        aliases: ['파크노다'],
+        displayName: '파크노다',
+        birth: '불명',
+        blood: 'O',
+        stanzas: [
+          {
+            label: '제1연',
+            subLabel: '양자택일의 방',
+            verse: '어둡고 희미하게 밝은날.\n당신은 좁은 개인실에서\n양자택일의 선택을\n강요당한다.',
+            hint: '어스름한 날, 제한된 공간에서 단장의 목숨과 여단의 규칙 사이에서 가혹한 선택의 기로에 서게 됩니다.'
+          },
+          {
+            label: '제2연',
+            subLabel: '죽음의 신과 긍지',
+            verse: '긍지이든, 배신이든 답은 하나뿐이리라.\n죽음의 신이 당신 곁에\n멈춰서 있는 한',
+            hint: '심장에 얽힌 사슬의 제약(죽음의 신)이 곁에 머무는 한, 어떤 선택을 내리든 당신이 도달할 결말은 이미 정해져 있습니다.'
+          }
+        ]
+      }
+    };
+
+    /**
+     * 입력된 이름이 원작 등장인물 프리셋과 일치하는지 확인 (공백 무시, 성/이름 유연 매칭)
+     */
+    function findPresetProphecy(rawName) {
+      const normalized = rawName.replace(/\s+/g, '').toLowerCase();
+      for (const key of Object.keys(PRESET_PROPHECIES)) {
+        const preset = PRESET_PROPHECIES[key];
+        if (preset.aliases.some(alias => {
+          const normAlias = alias.replace(/\s+/g, '').toLowerCase();
+          return normalized === normAlias || normalized.includes(normAlias);
+        })) {
+          return preset;
+        }
+      }
+      return null;
+    }
+
+    // 상태 관리
+    let currentApiKey = localStorage.getItem('ghostwriter_api_key') || DEFAULT_API_KEY;
+    let currentProphecyData = null;
+    let showHints = false;
+    let isWriting = false;
+
+    // DOM 요소 참조
+    const prophecyForm = document.getElementById('prophecyForm');
+    const bloodBtns = document.querySelectorAll('.blood-btn');
+    const targetBloodInput = document.getElementById('targetBlood');
+    const targetMonthSelect = document.getElementById('targetMonth');
+    
+    const inputSection = document.getElementById('inputSection');
+    const loadingSection = document.getElementById('loadingSection');
+    const resultSection = document.getElementById('resultSection');
+    const poemContainer = document.getElementById('poemContainer');
+    const characterWrapper = document.getElementById('characterWrapper');
+
+    // 초기화 실행
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPurpleSpiritSprite();
+      initMonthOptions();
+      setupEventListeners();
+    });
+
+    /**
+     * 첨부된 보라색 크리처 스프라이트를 64x64 픽셀 아트 캔버스에 정밀 렌더링
+     * (외부 이미지 경로 문제 없이 모든 기기와 미리보기 환경에서 즉시 표시)
+     */
+    function renderPurpleSpiritSprite() {
+      const canvas = document.getElementById('spiritCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 64, 64);
+
+      const p = (x, y, w, h, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      };
+
+      const C = {
+        outline: '#271830',
+        dark: '#483157',
+        mid: '#6b4d7d',
+        light: '#8a689e',
+        highlight: '#a684ba',
+        earOuter: '#78568a',
+        earTan: '#c99b82',
+        earShadow: '#9c6e5c',
+        mouthBg: '#361926',
+        mouthInner: '#59293d',
+        tooth: '#ebe1c5',
+        toothShade: '#bfb18e',
+        claw: '#d49a9e'
+      };
+
+      // 1. 상단 좌우 귀 모양 날개 (Frilled Ear-Wings)
+      // 왼쪽 날개 외곽 및 본체
+      p(14, 7, 5, 11, C.outline);
+      p(16, 11, 7, 9, C.outline);
+      p(15, 8, 3, 9, C.earOuter);
+      p(17, 11, 5, 7, C.mid);
+      p(16, 12, 3, 5, C.earTan);
+      p(18, 14, 3, 3, C.earShadow);
+
+      // 오른쪽 날개 외곽 및 본체
+      p(45, 7, 5, 11, C.outline);
+      p(41, 11, 7, 9, C.outline);
+      p(46, 8, 3, 9, C.earOuter);
+      p(42, 11, 5, 7, C.mid);
+      p(45, 12, 3, 5, C.earTan);
+      p(43, 14, 3, 3, C.earShadow);
+
+      // 2. 메인 몸통 실루엣 (외곽선)
+      p(24, 13, 16, 3, C.outline);
+      p(21, 16, 22, 5, C.outline);
+      p(18, 21, 28, 16, C.outline);
+      p(20, 37, 24, 11, C.outline);
+      p(24, 48, 16, 6, C.outline);
+      p(28, 54, 8, 2, C.outline);
+
+      // 3. 메인 몸통 기본 보라색 채우기
+      p(25, 14, 14, 3, C.mid);
+      p(22, 17, 20, 4, C.mid);
+      p(19, 21, 26, 16, C.mid);
+      p(21, 37, 22, 10, C.mid);
+      p(25, 47, 14, 6, C.mid);
+      p(29, 53, 6, 2, C.dark);
+
+      // 4. 이마 하이라이트 & 찡그린 눈 주름
+      p(26, 15, 12, 2, C.light);
+      p(24, 17, 16, 2, C.highlight);
+      // 찡그린 미간 및 감은 눈꺼풀 라인
+      p(23, 20, 6, 1, C.outline);
+      p(35, 20, 6, 1, C.outline);
+      p(22, 21, 7, 2, C.dark);
+      p(35, 21, 7, 2, C.dark);
+      p(24, 22, 5, 1, C.outline);
+      p(35, 22, 5, 1, C.outline);
+      p(23, 23, 5, 1, C.light);
+      p(36, 23, 5, 1, C.light);
+
+      // 5. 세로로 크게 벌린 입과 잇몸/치아
+      // 입 외곽 주름
+      p(27, 21, 10, 19, C.outline);
+      p(26, 24, 12, 13, C.outline);
+      // 입안 어두운 공간
+      p(28, 22, 8, 17, C.mouthBg);
+      p(29, 27, 6, 7, C.mouthInner);
+
+      // 윗니 (길쭉한 상아색 이빨들)
+      p(28, 22, 2, 5, C.tooth);
+      p(30, 22, 2, 6, C.tooth);
+      p(32, 22, 2, 6, C.tooth);
+      p(34, 22, 2, 5, C.tooth);
+      // 윗니 사이 음영
+      p(30, 22, 1, 5, C.toothShade);
+      p(32, 22, 1, 5, C.toothShade);
+      p(34, 22, 1, 4, C.toothShade);
+
+      // 아랫니
+      p(28, 34, 2, 5, C.tooth);
+      p(30, 33, 2, 6, C.tooth);
+      p(32, 33, 2, 6, C.tooth);
+      p(34, 34, 2, 5, C.tooth);
+      p(30, 34, 1, 5, C.toothShade);
+      p(32, 34, 1, 5, C.toothShade);
+
+      // 6. 양쪽 근육질 팔 & 복부 덩어리 음영
+      // 왼쪽 팔 볼륨
+      p(19, 25, 5, 14, C.light);
+      p(20, 27, 3, 10, C.highlight);
+      p(24, 26, 2, 15, C.dark);
+      // 오른쪽 팔 볼륨
+      p(40, 25, 5, 14, C.light);
+      p(41, 27, 3, 10, C.highlight);
+      p(38, 26, 2, 15, C.dark);
+
+      // 하단 둥근 복부/꼬리 혹
+      p(26, 42, 12, 10, C.dark);
+      p(27, 43, 10, 8, C.mid);
+      p(28, 44, 8, 6, C.light);
+      p(30, 45, 4, 3, C.highlight);
+
+      // 7. 하단 좌우 작은 발톱/손톱 디테일
+      p(24, 52, 2, 4, C.outline);
+      p(24, 53, 2, 2, C.claw);
+      p(38, 52, 2, 4, C.outline);
+      p(38, 53, 2, 2, C.claw);
+    }
+
+    /**
+     * 기준 월 드롭다운 옵션 초기화 (현재 달부터 향후 12개월)
+     */
+    function initMonthOptions() {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth(); // 0-indexed
+
+      for (let i = 0; i < 12; i++) {
+        const date = new Date(currentYear, currentMonth + i, 1);
+        const y = date.getFullYear();
+        const m = date.getMonth() + 1;
+        const weeks = getWeeksInMonth(y, m);
+        
+        const option = document.createElement('option');
+        option.value = `${y}-${String(m).padStart(2, '0')}`;
+        option.textContent = `${y}년 ${m}월 (${weeks}주 구성)${i === 0 ? ' - 이번 달' : i === 1 ? ' - 다음 달' : ''}`;
+        targetMonthSelect.appendChild(option);
+      }
+    }
+
+    /**
+     * 해당 연/월이 대략 몇 주(4주 또는 5주)로 구성되는지 계산
+     */
+    function getWeeksInMonth(year, month) {
+      const lastDay = new Date(year, month, 0).getDate();
+      // 28일이면 4주, 그 이상은 4~5주 (원작 설정에 맞춰 4 또는 5 반환)
+      return lastDay >= 30 ? 5 : 4;
+    }
+
+    /**
+     * 이벤트 리스너 등록
+     */
+    function setupEventListeners() {
+      // 혈액형 선택 버튼 토글
+      bloodBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          bloodBtns.forEach(b => {
+            b.classList.remove('border-ghostPink', 'bg-ghostPink/20', 'text-ghostPink', 'shadow-[0_0_12px_rgba(244,162,184,0.3)]');
+            b.classList.add('border-stone-700', 'bg-obsidian/80', 'text-stone-300');
+          });
+          btn.classList.remove('border-stone-700', 'bg-obsidian/80', 'text-stone-300');
+          btn.classList.add('border-ghostPink', 'bg-ghostPink/20', 'text-ghostPink', 'shadow-[0_0_12px_rgba(244,162,184,0.3)]');
+          targetBloodInput.value = btn.dataset.blood;
+        });
+      });
+
+      // 폼 제출 (예언 집필 시작)
+      prophecyForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (isWriting) return;
+
+        const name = document.getElementById('targetName').value.trim();
+        const birth = document.getElementById('targetBirth').value;
+        const blood = targetBloodInput.value;
+        const monthVal = targetMonthSelect.value;
+
+        if (!name) {
+          showToast('대상의 이름을 입력해주세요.');
+          return;
+        }
+
+        // 원작 특정 인물인지 먼저 검사 (날짜, 혈액형 무시)
+        const presetMatch = findPresetProphecy(name);
+
+        if (!presetMatch) {
+          if (!birth) {
+            showToast('대상의 생년월일을 입력해주세요.');
+            return;
+          }
+          if (!blood) {
+            showToast('대상의 혈액형을 선택해주세요.');
+            return;
+          }
+        }
+
+        await startProphecyGeneration({ name, birth, blood, monthVal, presetMatch });
+      });
+
+      // 해석 힌트 토글
+      document.getElementById('toggleHintBtn').addEventListener('click', () => {
+        showHints = !showHints;
+        const hints = document.querySelectorAll('.stanza-hint');
+        const label = document.getElementById('hintBtnLabel');
+        
+        hints.forEach(el => {
+          if (showHints) {
+            el.classList.remove('hidden');
+            el.classList.add('ink-fade-in');
+          } else {
+            el.classList.add('hidden');
+          }
+        });
+        label.textContent = showHints ? '해석 힌트 숨기기' : '해석 힌트 보기';
+      });
+
+      // 양피지 이미지 저장
+      document.getElementById('saveImageBtn').addEventListener('click', async () => {
+        const target = document.getElementById('parchmentCaptureArea');
+        showToast('양피지를 이미지로 인화하는 중입니다...');
+        try {
+          const canvas = await html2canvas(target, {
+            backgroundColor: '#0b0a0f',
+            scale: 2,
+            useCORS: true
+          });
+          const link = document.createElement('a');
+          const safeName = currentProphecyData?.name || '예언시';
+          link.download = `천사의자동필기_${safeName}_${currentProphecyData?.monthLabel || ''}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('양피지 이미지가 저장되었습니다.');
+        } catch (err) {
+          console.error(err);
+          showToast('이미지 저장 중 오류가 발생했습니다.');
+        }
+      });
+
+      // 예언시 텍스트 복사 (iframe 호환 execCommand 사용)
+      document.getElementById('copyTextBtn').addEventListener('click', () => {
+        if (!currentProphecyData) return;
+        
+        let text = `[천사의 자동필기 - ${currentProphecyData.titleText}]\n`;
+        text += `대상: ${currentProphecyData.name} (${currentProphecyData.birthDisplay} / ${currentProphecyData.bloodDisplay})\n\n`;
+        
+        currentProphecyData.stanzas.forEach((s, idx) => {
+          text += `${idx + 1}연:\n${s.verse}\n`;
+          if (showHints && s.hint) {
+            text += `  └ 해석: ${s.hint}\n`;
+          }
+          text += `\n`;
+        });
+        text += `- Lovely Ghostwriter -`;
+
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-9999px';
+        document.body.appendChild(textArea);
+        textArea.select();
+        try {
+          document.execCommand('copy');
+          showToast('예언시 전문이 클립보드에 복사되었습니다.');
+        } catch (err) {
+          showToast('복사에 실패했습니다.');
+        }
+        document.body.removeChild(textArea);
+      });
+
+      // 다시 점치기
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        resultSection.classList.add('hidden');
+        inputSection.classList.remove('hidden');
+        showHints = false;
+        document.getElementById('hintBtnLabel').textContent = '해석 힌트 보기';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // API 키 설정 모달 제어
+      const settingsModal = document.getElementById('settingsModal');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        apiKeyInput.value = currentApiKey;
+        settingsModal.classList.remove('hidden');
+      });
+
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+      });
+
+      document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+        const val = apiKeyInput.value.trim();
+        if (!val) {
+          showToast('API 키를 입력해주세요.');
+          return;
+        }
+        currentApiKey = val;
+        localStorage.setItem('ghostwriter_api_key', val);
+        settingsModal.classList.add('hidden');
+        showToast('API 키가 저장되었습니다.');
+      });
+
+      document.getElementById('restoreDefaultKeyBtn').addEventListener('click', () => {
+        currentApiKey = DEFAULT_API_KEY;
+        apiKeyInput.value = DEFAULT_API_KEY;
+        localStorage.removeItem('ghostwriter_api_key');
+        showToast('기본 API 키로 복원되었습니다.');
+      });
+    }
+
+    /**
+     * 환영여단 및 관련 인물 6명(클로로, 노부나가, 시즈크, 샤르나크, 히소카, 파크노다) 원작 예언시 데이터베이스
+     */
+    const CANON_PROPHECIES = [
+      {
+        keywords: ['클로로'],
+        displayName: '클로로 루실후르',
+        defaultBirth: '불명',
+        defaultBlood: 'AB형',
+        titleText: '유성가 단장의 예언시',
+        stanzas: [
+          {
+            week: 1,
+            label: '제1연',
+            verse: "소중한 달력의 한 부분이 빠져\n남겨진 달들은 성대한 장례를 치르리\n상복 입은 악단이 연주하는 선율에\n동짓달은 높고도 조용하게 실려간다",
+            hint: "여단 멤버(우보긴, 11월/동짓달)의 죽음과 그를 추모하기 위해 여단 전체가 벌이는 성대한 진혼곡(레퀴엠) 학살극을 암시합니다."
+          },
+          {
+            week: 2,
+            label: '제2연',
+            verse: "국화가 잎사귀채 말라 떨어지고,\n피묻은 붉은 눈은 땅에 눕지만,\n그래도 당신의 우위는 흔들림이 없다.\n남은 손발이 반토막이 된다해도",
+            hint: "9월(국화/파크노다)과 쿠르타족(붉은 눈)의 충돌로 여단원(손발)의 절반을 잃는 치명타를 입더라도, 단장으로서의 지위와 우위는 무너지지 않음을 뜻합니다."
+          },
+          {
+            week: 3,
+            label: '제3연',
+            verse: "막간극에 흥겨워 하자.\n새로 친구를 찾는 것도 좋으리\n가려면 동쪽으로 가라.\n분명 기다리는 이를 만날 수 있으리",
+            hint: "요크신 시티에서의 소동(막간극) 이후, 넨을 풀어줄 제넨사(히소카가 주선할 아벤가네)를 찾기 위해 동쪽(그리드 아일랜드)으로 향해야 함을 지시합니다."
+          }
+        ]
+      },
+      {
+        keywords: ['노부나가'],
+        displayName: '노부나가 하자마',
+        defaultBirth: '불명',
+        defaultBlood: 'B형',
+        titleText: '특공대원 정월의 예언시',
+        stanzas: [
+          {
+            week: 1,
+            label: '제1연',
+            verse: "소중한 달력의 한 부분이 빠져\n남겨진 달들은 성대히 장사를 지내리.\n함께하지 못한 정월은 혼자\n동짓달의 그림자를 쫓는다",
+            hint: "절친한 동료 우보긴(11월/동짓달)의 죽음 이후, 다른 단원들과 달리 혼자서라도 복수를 위해 동짓달의 흔적(사슬잡이)을 집요하게 쫓게 됨을 의미합니다."
+          },
+          {
+            week: 2,
+            label: '제2연',
+            verse: "국화가 잎사귀채 말라 떨어지고,\n피 묻은 붉은 눈은 땅에 눕지만,\n그래도 거미는 멈추지 않는다.\n남은 손 발이 반 토막이 된다해도",
+            hint: "동료들이 쓰러지고 거미(환영여단)의 다리가 절반이나 잘려나가는 위기 속에서도 여단의 활동과 추격은 결코 멈추지 않음을 암시합니다."
+          }
+        ]
+      },
+      {
+        keywords: ['시즈크'],
+        displayName: '시즈크 무라사키',
+        defaultBirth: '불명',
+        defaultBlood: 'O형',
+        titleText: '데메짱의 주인, 유월의 예언시',
+        stanzas: [
+          {
+            week: 1,
+            label: '제1연',
+            verse: "소중한 달력의 한 부분이 빠져\n남겨진 달들은 성대히 장사를 지내리\n그대는 동료와 비석에 피를 자아내니\n동짓달이 외롭지는 않겠네",
+            hint: "동료들과 함께 적들을 쓰러뜨려 우보긴(동짓달)의 무덤 앞에 피의 진혼곡을 바치게 됨을 나타냅니다."
+          },
+          {
+            week: 2,
+            label: '제2연',
+            verse: "검은 상품만 다루는 수납장에서\n그대는 영원한 잠을 강요당한다\n무엇보다 고독을 두려워하라\n단 둘인 것만큼 무서운 것은 없으니",
+            hint: "암시장 경매품 보관소(검은 상품의 수납장) 등에서 사슬잡이와 단둘이 마주치면 죽음(영원한 잠)을 맞이하게 되니, 결코 혼자 떨어지지 말라는 경고입니다."
+          }
+        ]
+      },
+      {
+        keywords: ['샤르나크'],
+        displayName: '샤르나크',
+        defaultBirth: '불명',
+        defaultBlood: 'O형',
+        titleText: '조작계 참모의 예언시',
+        stanzas: [
+          {
+            week: 1,
+            label: '제1연',
+            verse: "전화를 걸어서는\n안된다.\n가장 중요한 순간에\n연결되지 않을 테니.",
+            hint: "결정의 순간에 통신 수단(휴대전화)에 의지하려 해도 연결되지 않아 위기에 처할 수 있음을 경고합니다."
+          },
+          {
+            week: 2,
+            label: '제2연',
+            verse: "전화를 받는 것도\n권하고 싶지 않다.\n3번에 1번은\n죽음의 신에게 연락될 테니.",
+            hint: "걸려오는 전화를 받는 행위 자체가 치명적인 함정(사슬잡이 크라피카의 접촉)으로 이어져 목숨을 잃을 수 있음을 강하게 경고합니다."
+          }
+        ]
+      },
+      {
+        keywords: ['히소카'],
+        displayName: '히소카 모로',
+        defaultBirth: '불명',
+        defaultBlood: 'B형',
+        titleText: '거짓 4월의 예언시 (원본)',
+        stanzas: [
+          {
+            week: 1,
+            label: '제1연',
+            verse: "붉은 눈의 손님이 그대의 가게를 찾는다.\n반은 천사지만, 반은 죽음의 신\n달들의 비밀을 팔면 좋으리.\n동짓달의 그것을 특히 기뻐하리라.",
+            hint: "쿠르타족의 생존자(크라피카)가 정보를 구하러 찾아올 것이며, 여단 멤버들의 능력(특히 죽은 우보긴의 정보)을 넘기면 거래가 성사됨을 뜻합니다."
+          },
+          {
+            week: 2,
+            label: '제2연',
+            verse: "뜨거운 햇빛에 그 손님의 중개로\n역십자(逆十字)인 남자와 단 둘이 되리라.\n거짓 4월은 달력에서 벗겨지고\n이제 남은 것은 6장이 된다",
+            hint: "사슬잡이의 중개로 단장 클로로(역십자)와 1대1 대결의 기회를 얻게 되며, 가짜 여단원(거짓 4월)의 정체가 탄로 나 여단에서 이탈하게 됨을 암시합니다."
+          }
+        ]
+      },
+      {
+        keywords: ['파크노다'],
+        displayName: '파크노다',
+        defaultBirth: '불명',
+        defaultBlood: 'O형',
+        titleText: '기억을 읽는 구월의 예언시',
+        stanzas: [
+          {
+            week: 1,
+            label: '제1연',
+            verse: "어둡고 희미하게 밝은날.\n당신은 좁은 개인실에서\n양자택일의 선택을\n강요당한다.",
+            hint: "어두운 밤(9월 3일), 인질 교환이나 제한된 공간에서 단장의 목숨과 여단의 규칙 사이에서 가혹한 양자택일을 강요받게 됨을 의미합니다."
+          },
+          {
+            week: 2,
+            label: '제2연',
+            verse: "긍지이든, 배신이든 답은 하나뿐이리라.\n죽음의 신이 당신 곁에\n멈춰서 있는 한",
+            hint: "심장에 꽂힌 심판의 소指(죽음의 신)로 인해, 여단의 긍지를 지키든 동료에게 비밀을 발설하든 결국 죽음이라는 동일한 결말에 도달함을 암시합니다."
+          }
+        ]
+      }
+    ];
+
+    /**
+     * 입력된 이름이 원작 예언시 대상자(6인)에 해당하는지 확인
+     */
+    function getCanonProphecy(rawName) {
+      const normalized = rawName.replace(/\s+/g, '');
+      for (const entry of CANON_PROPHECIES) {
+        if (entry.keywords.some(kw => normalized.includes(kw))) {
+          return entry;
+        }
+      }
+      return null;
+    }
+
+    /**
+     * 예언시 생성 메인 프로세스
+     */
+    async function startProphecyGeneration({ name, birth, blood, monthVal, presetMatch }) {
+      isWriting = true;
+      // UI 전환: 입력 폼 숨기고 로딩 표시 + 캐릭터 집필 반응 애니메이션 활성화
+      inputSection.classList.add('hidden');
+      resultSection.classList.add('hidden');
+      loadingSection.classList.remove('hidden');
+      characterWrapper.classList.remove('animate-float');
+      characterWrapper.classList.add('animate-creature-write');
+
+      let stanzas = null;
+      let displayName = name;
+      let displayBirth = birth;
+      let displayBlood = blood ? `${blood}형` : '-';
+      let prophecyTitle = '';
+      let monthLabel = '';
+
+      if (presetMatch) {
+        // 원작 인물 프리셋 매칭 시: API 호출 없이 짧은 넨 집중 연출 후 즉시 예언 출력
+        await sleep(950);
+        stanzas = presetMatch.stanzas;
+        displayName = presetMatch.displayName;
+        displayBirth = birth || presetMatch.birth;
+        displayBlood = blood ? `${blood}형` : `${presetMatch.blood}형`;
+        prophecyTitle = `${displayName}의 예언시`;
+        monthLabel = '운명의장';
+      } else {
+        // 일반 대상자: 선택한 기준 월의 주차 수 계산 후 OpenAI API 호출
+        const [yearStr, monthStr] = monthVal.split('-');
+        const year = parseInt(yearStr, 10);
+        const month = parseInt(monthStr, 10);
+        const weekCount = getWeeksInMonth(year, month);
+        monthLabel = `${year}년 ${month}월`;
+        prophecyTitle = `${monthLabel}의 예언시`;
+
+        try {
+          stanzas = await fetchOpenAIProphecy({ name, birth, blood, year, month, weekCount });
+        } catch (error) {
+          console.warn('OpenAI API 호출 실패, 내장 예언 엔진(Fallback)을 가동합니다:', error);
+          showToast('천사의 영감이 내장 서고와 공명합니다.');
+          stanzas = generateFallbackProphecy({ name, birth, blood, month, weekCount });
+        }
+      }
+
+      // 결과 데이터 저장
+      currentProphecyData = {
+        name: displayName,
+        birth: displayBirth,
+        blood: displayBlood,
+        monthLabel,
+        stanzas
+      };
+
+      // 결과 UI 세팅
+      document.getElementById('prophecyTitle').textContent = prophecyTitle;
+      document.getElementById('metaName').textContent = `대상: ${displayName}`;
+      document.getElementById('metaBirth').textContent = `생일: ${displayBirth}`;
+      document.getElementById('metaBlood').textContent = `혈액형: ${displayBlood}`;
+
+      loadingSection.classList.add('hidden');
+      resultSection.classList.remove('hidden');
+
+      // 깃펜 타자기 연출로 한 연씩 출력
+      await renderPoemWithTypewriter(stanzas);
+
+      // 집필 완료 후 기본 부유 애니메이션으로 복귀
+      characterWrapper.classList.remove('animate-creature-write');
+      characterWrapper.classList.add('animate-float');
+      isWriting = false;
+    }
+
+    /**
+     * OpenAI Chat Completions API 연동
+     */
+    async function fetchOpenAIProphecy({ name, birth, blood, year, month, weekCount }) {
+      const systemPrompt = `당신은 만화 '헌터×헌터(Hunter × Hunter)'에 등장하는 특질계 넨 능력 '천사의 자동필기(러블리 고스트 라이터)'입니다.
+당신은 대상의 이름, 생년월일, 혈액형을 매개로 해당 월의 미래를 암시하는 예언시를 작성합니다.
+
+[작성 규칙]
+1. 반드시 ${weekCount}개의 연(Stanza)으로 작성하세요. 1연은 1주차, 2연은 2주차... 마지막 연은 ${weekCount}주차에 일어날 일을 암시합니다.
+2. 원작 '천사의 자동필기' 특유의 문체를 완벽히 재현하세요:
+   - 은유적이고 시적이며 약간은 서늘하고 신비로운 예언서 톤.
+   - 달력, 계절, 별자리, 손님, 거울, 그림자, 잃어버린 물건, 갈림길, 달빛 등의 상징적 소재를 적극 활용하세요.
+   - 맹목적인 저주보다는 다가올 기회, 변화, 혹은 피해야 할 선택에 대한 시적 경고와 조언을 담으세요.
+3. 각 연(verse)은 2~3줄의 아름다운 시구로 구성하며, 줄바꿈(\\n)을 포함하세요.
+4. 각 연마다 그 구절이 현실에서 어떤 의미인지 풀이해주는 짧은 '해석 힌트(hint)'를 함께 작성하세요.
+5. 반드시 아래의 순수 JSON 형식으로만 응답하세요. 마크다운 코드블록 없이 JSON만 반환하세요.
+
+{
+  "stanzas": [
+    {
+      "week": 1,
+      "verse": "시구 첫째 줄\\n시구 둘째 줄",
+      "hint": "1주차에 일어날 일에 대한 현실적인 조언 및 은유 풀이"
+    }
+  ]
+}`;
+
+      const userPrompt = `예언 대상자 정보:
+- 이름: ${name}
+- 생년월일: ${birth}
+- 혈액형: ${blood}형
+- 예언 기준 월: ${year}년 ${month}월 (총 ${weekCount}주)
+
+이 인물의 ${year}년 ${month}월 예언시를 ${weekCount}개의 연으로 집필해주세요.`;
+
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentApiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+          temperature: 0.85,
+          response_format: { type: "json_object" }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const content = data.choices[0].message.content;
+      const parsed = JSON.parse(content);
+
+      if (!parsed.stanzas || !Array.isArray(parsed.stanzas)) {
+        throw new Error('Invalid JSON structure from API');
+      }
+
+      return parsed.stanzas;
+    }
+
+    /**
+     * API 오류 또는 오프라인 대비 정교한 폴백(Fallback) 예언 생성 엔진
+     */
+    function generateFallbackProphecy({ name, birth, blood, month, weekCount }) {
+      // 입력값 기반 시드 생성 (같은 정보면 일관된 예언이 나오도록)
+      const seedStr = `${name}-${birth}-${blood}-${month}`;
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash = ((hash << 5) - hash) + seedStr.charCodeAt(i);
+        hash |= 0;
+      }
+      const absHash = Math.abs(hash);
+
+      const monthThemes = {
+        1: "하얀 서리가 내린 새벽의 문턱",
+        2: "얼어붙은 강물 아래 흐르는 첫 물결",
+        3: "잠든 씨앗을 깨우는 붉은 바람",
+        4: "흩날리는 꽃잎 속에 숨겨진 편지",
+        5: "짙어지는 녹음과 그림자의 경계",
+        6: "비에 젖은 거울이 비추는 두 얼굴",
+        7: "한여름 밤의 별들이 가리키는 나침반",
+        8: "타오르는 태양 아래 잠시 멈춘 시계",
+        9: "서늘한 바람과 함께 찾아온 낯선 손님",
+        10: "붉게 물든 잎사귀가 떨어지는 갈림길",
+        11: "짙은 안개 속에서 빛나는 작은 등불",
+        12: "한 해의 마지막 페이지를 덮는 검은 잉크"
+      };
+
+      const theme = monthThemes[month] || "운명의 수레바퀴가 도는 달";
+
+      const pool = [
+        [
+          {
+            verse: `${theme}에서,\n오래된 서랍 속 열쇠가 조용히 울린다.\n익숙한 목소리가 건네는 달콤한 제안을 경계하라.`,
+            hint: "첫째 주에는 과거의 인연이나 익숙한 환경에서 새로운 제안이 들어오지만, 겉모습만 보고 성급히 결정하지 않는 것이 좋습니다."
+          },
+          {
+            verse: `달이 반쯤 차오르는 밤,\n잃어버렸던 조각이 뜻밖의 장소에서 모습을 드러낸다.\n망설임은 썰물처럼 밀려나고 길이 열리리라.`,
+            hint: "둘째 주에는 그동안 풀리지 않던 고민의 실마리를 찾거나 잊고 있던 중요한 기회를 되찾게 됩니다."
+          },
+          {
+            verse: `세 번째 종이 울릴 때,\n거울 속의 그림자가 너와 다른 방향을 바라본다.\n침묵을 지키는 자만이 폭풍의 눈을 무사히 지나리라.`,
+            hint: "셋째 주에는 주변 사람과의 의견 충돌이나 오해가 생길 수 있으니, 감정적인 대응을 줄이고 한발 물러서 관망하세요."
+          },
+          {
+            verse: `별빛이 가장 낮게 가라앉는 그믐의 문턱,\n빈손을 내민 자에게 새로운 인장의 무게가 쥐어진다.\n과거의 미련을 태운 재 위에서 새 아침을 맞이하라.`,
+            hint: "넷째 주에는 불필요한 집착을 내려놓음으로써 오히려 값진 성과나 새로운 역할을 얻게 되는 전환점을 맞이합니다."
+          },
+          {
+            verse: `달력의 마지막 여백을 채우는 붉은 깃펜,\n닫힌 줄 알았던 문틈으로 다음 계절의 바람이 스민다.\n준비된 발걸음만이 그 너머의 풍경을 소유하리라.`,
+            hint: "다섯째 주에는 한 달을 마무리하며 다음 달로 이어질 중요한 준비와 새로운 시작의 기운이 찾아옵니다."
+          }
+        ],
+        [
+          {
+            verse: `${theme} 위로,\n북쪽에서 날아온 검은 새가 창가를 두드린다.\n예정되지 않은 만남이 너의 일상을 흔들어 놓으리라.`,
+            hint: "첫째 주에는 예상치 못한 사람과의 만남이나 갑작스러운 일정 변화가 생기며 새로운 자극을 받게 됩니다."
+          },
+          {
+            verse: `두 번째 주간의 모래시계가 뒤집힐 때,\n주머니 속 동전은 앞면과 뒷면을 동시에 보여준다.\n가장 소중한 하나를 위해 나머지를 비워야 할 시간.`,
+            hint: "둘째 주에는 선택과 집중이 필요한 시기입니다. 여러 일을 동시에 벌이기보다 핵심적인 한 가지에 집중하세요."
+          },
+          {
+            verse: `깊은 밤, 촛불이 흔들리며 두 개의 그림자를 만든다.\n가까운 이의 눈물에 숨겨진 진심을 읽어내되,\n스스로의 닻까지 뽑아내지는 말라.`,
+            hint: "셋째 주에는 타인의 부탁이나 감정적 호소에 휩쓸리기 쉬우니, 친절을 베풀되 자신의 선을 지키는 것이 중요합니다."
+          },
+          {
+            verse: `구름이 걷히고 차가운 은빛 달이 솟아오르면,\n굳게 닫혀 있던 성문이 소리 없이 열린다.\n너의 이름을 부르는 곳을 향해 망설임 없이 나아가라.`,
+            hint: "넷째 주에는 막혔던 운이 트이며 노력해온 일에 대한 긍정적인 소식이나 인정이 따르게 됩니다."
+          },
+          {
+            verse: `마지막 밤의 잉크가 마르기 전,\n지나온 발자국마다 작은 금빛 흔적이 남는다.\n두려움 없이 다음 달의 백지를 맞이할 자격이 주어졌다.`,
+            hint: "다섯째 주에는 이번 달의 경험이 단단한 밑거름이 되어 자신감을 회복하고 평온한 마무리를 짓게 됩니다."
+          }
+        ]
+      ];
+
+      const selectedSet = pool[absHash % pool.length];
+      return selectedSet.slice(0, weekCount).map((item, index) => ({
+        week: index + 1,
+        verse: item.verse,
+        hint: item.hint
+      }));
+    }
+
+    /**
+     * 양피지 위에 깃펜으로 쓰듯 한 연씩 타자기 연출로 출력
+     */
+    async function renderPoemWithTypewriter(stanzas, isCanon = false) {
+      poemContainer.innerHTML = '';
+
+      for (let i = 0; i < stanzas.length; i++) {
+        const stanza = stanzas[i];
+        
+        // 연 컨테이너 생성
+        const stanzaEl = document.createElement('div');
+        stanzaEl.className = 'relative pl-4 sm:pl-6 border-l-2 border-amber-900/30 ink-fade-in';
+        
+        // 연 뱃지 (제n연 옆의 괄호 문구 없이 깔끔하게 표기)
+        const weekBadge = document.createElement('div');
+        weekBadge.className = 'text-xs font-serif tracking-widest text-crimson/90 font-bold mb-1.5 flex items-center gap-1.5';
+        const stanzaTitle = stanza.label || `제${stanza.week || (i + 1)}연`;
+        weekBadge.innerHTML = `<span>✦ ${stanzaTitle}</span>`;
+        stanzaEl.appendChild(weekBadge);
+
+        // 시구 텍스트 영역
+        const verseEl = document.createElement('p');
+        verseEl.className = 'whitespace-pre-line ink-text font-medium text-ink tracking-wide';
+        stanzaEl.appendChild(verseEl);
+
+        // 해석 힌트 박스 (기본 숨김, 토글 시 표시)
+        const hintEl = document.createElement('div');
+        hintEl.className = `stanza-hint ${showHints ? '' : 'hidden'} mt-2.5 p-3 rounded-lg bg-amber-950/10 border border-amber-900/20 text-xs sm:text-sm text-amber-950/90 font-serif leading-relaxed`;
+        hintEl.innerHTML = `<span class="font-bold text-crimson mr-1">[천사의 해석]</span> ${stanza.hint}`;
+        stanzaEl.appendChild(hintEl);
+
+        poemContainer.appendChild(stanzaEl);
+
+        // 한 글자씩 타이핑 효과
+        await typeText(verseEl, stanza.verse, 28);
+        await sleep(250);
+      }
+    }
+
+    /**
+     * 텍스트 타자기 효과 유틸리티
+     */
+    function typeText(element, text, speed = 30) {
+      return new Promise(resolve => {
+        let index = 0;
+        const interval = setInterval(() => {
+          element.textContent += text.charAt(index);
+          index++;
+          if (index >= text.length) {
+            clearInterval(interval);
+            resolve();
+          }
+        }, speed);
+      });
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    /**
+     * 커스텀 토스트 알림창
+     */
+    let toastTimeout;
+    function showToast(msg) {
+      const toastBox = document.getElementById('toastBox');
+      const toastMessage = document.getElementById('toastMessage');
+      
+      toastMessage.textContent = msg;
+      toastBox.classList.remove('opacity-0', 'translate-y-4');
+      toastBox.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastBox.classList.remove('opacity-100', 'translate-y-0');
+        toastBox.classList.add('opacity-0', 'translate-y-4');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
