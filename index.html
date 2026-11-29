@@ -488,6 +488,32 @@
     </div>
   </div>
 
+  <!-- 모바일 사진첩 저장용 이미지 미리보기 모달 -->
+  <div id="imagePreviewModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-velvet border border-ghostPink/40 rounded-2xl p-5 shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-3 mb-3">
+        <h3 class="text-sm sm:text-base font-bold text-ghostPink flex items-center gap-2">
+          <span>✦</span> 양피지 예언서 인화 완료
+        </h3>
+        <button id="closeImageModalBtn" type="button" class="text-stone-400 hover:text-parchment text-xl leading-none cursor-pointer px-1">&times;</button>
+      </div>
+      <p class="text-xs text-stone-300 leading-relaxed mb-3 bg-obsidian/70 p-2.5 rounded-xl border border-stone-800">
+        📱 스마트폰에서는 아래 이미지를 <strong>길게 꾹 눌러 [사진에 저장]</strong>을 선택하시면 사진첩에 바로 저장됩니다.
+      </p>
+      <div class="overflow-y-auto rounded-xl border border-stone-800 bg-obsidian p-2 flex justify-center">
+        <img id="generatedParchmentImg" alt="생성된 양피지 예언시" class="w-full h-auto rounded-lg select-auto" />
+      </div>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button id="shareImageModalBtn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-ghostPink/20 border border-ghostPink text-ghostPink text-xs font-bold transition-colors cursor-pointer">
+          공유 / 사진첩 저장
+        </button>
+        <button id="doneImageModalBtn" type="button" class="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-parchment text-xs font-medium transition-colors cursor-pointer">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 커스텀 토스트 메시지 박스 (alert 대신 사용) -->
   <div id="toastBox" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
     <div id="toastContent" class="bg-velvet border border-ghostPink/60 text-parchment px-5 py-3 rounded-full shadow-2xl text-xs sm:text-sm flex items-center gap-2">
@@ -775,70 +801,32 @@
           }
           syncSoundButtonUI();
           showToast(QuillSoundEngine.muted ? '깃펜 소리가 꺼졌습니다.' : '깃펜 소리가 켜졌습니다.');
-        });
-      }
-
-      // API 키 설정 모달 제어
-      const apiKeyModal = document.getElementById('apiKeyModal');
-      const apiKeyInput = document.getElementById('apiKeyInput');
-      const openApiModalBtn = document.getElementById('openApiModalBtn');
-      const closeApiModalBtn = document.getElementById('closeApiModalBtn');
-      const cancelApiModalBtn = document.getElementById('cancelApiModalBtn');
-      const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
-      const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
-
-      const closeModal = () => apiKeyModal.classList.add('hidden');
-
-      if (openApiModalBtn) {
-        openApiModalBtn.addEventListener('click', () => {
-          apiKeyInput.value = localStorage.getItem('ghostwriter_custom_api_key') || '';
-          apiKeyModal.classList.remove('hidden');
-        });
-      }
-      if (closeApiModalBtn) closeApiModalBtn.addEventListener('click', closeModal);
-      if (cancelApiModalBtn) cancelApiModalBtn.addEventListener('click', closeModal);
-
-      if (saveApiKeyBtn) {
-        saveApiKeyBtn.addEventListener('click', () => {
-          const val = apiKeyInput.value.trim();
-          if (!val || !val.startsWith('sk-')) {
-            showToast('올바른 OpenAI API 키(sk-...) 형식을 입력해 주세요.');
-            return;
-          }
-          localStorage.setItem('ghostwriter_custom_api_key', val);
-          currentApiKey = resolveGhostwriterKey();
-          syncApiKeyStatusUI();
-          closeModal();
-          showToast('개인 API 키가 이 기기의 브라우저에 안전하게 저장되었습니다.');
-        });
-      }
-
-      if (clearApiKeyBtn) {
-        clearApiKeyBtn.addEventListener('click', () => {
-          localStorage.removeItem('ghostwriter_custom_api_key');
-          apiKeyInput.value = '';
-          currentApiKey = resolveGhostwriterKey();
-          syncApiKeyStatusUI();
-          closeModal();
-          showToast('사용자 지정 키가 삭제되고 기본 보안 키로 복원되었습니다.');
-        });
-      }
-
-      // 해석 힌트 토글
-      const toggleHintBtn = document.getElementById('toggleHintBtn');
-      const hintBtnLabel = document.getElementById('hintBtnLabel');
-      if (toggleHintBtn) {
-        toggleHintBtn.addEventListener('click', () => {
-          showHints = !showHints;
-          document.querySelectorAll('.stanza-hint').forEach(el => {
-            el.classList.toggle('hidden', !showHints);
-          });
-          hintBtnLabel.textContent = showHints ? '해석 힌트 숨기기' : '해석 힌트 보기';
-        });
-      }
-
-      // 양피지 이미지 저장
+      // 양피지 이미지 저장 (모바일 사진첩 / Web Share / 데스크톱 다운로드 통합 지원)
       const saveImageBtn = document.getElementById('saveImageBtn');
+      const imagePreviewModal = document.getElementById('imagePreviewModal');
+      const generatedParchmentImg = document.getElementById('generatedParchmentImg');
+      const closeImageModalBtn = document.getElementById('closeImageModalBtn');
+      const doneImageModalBtn = document.getElementById('doneImageModalBtn');
+      const shareImageModalBtn = document.getElementById('shareImageModalBtn');
+      let latestImageFile = null;
+
+      const closeImageModal = () => {
+        if (imagePreviewModal) imagePreviewModal.classList.add('hidden');
+      };
+      if (closeImageModalBtn) closeImageModalBtn.addEventListener('click', closeImageModal);
+      if (doneImageModalBtn) doneImageModalBtn.addEventListener('click', closeImageModal);
+      if (shareImageModalBtn) {
+        shareImageModalBtn.addEventListener('click', async () => {
+          if (!latestImageFile || !navigator.share) return;
+          try {
+            await navigator.share({
+              files: [latestImageFile],
+              title: '천사의 자동필기 예언시'
+            });
+          } catch (e) {}
+        });
+      }
+
       if (saveImageBtn) {
         saveImageBtn.addEventListener('click', async () => {
           if (typeof html2canvas === 'undefined') {
@@ -851,14 +839,52 @@
             const canvas = await html2canvas(area, {
               backgroundColor: '#0b0a0f',
               scale: 2,
-              useCORS: true
+              useCORS: true,
+              logging: false
             });
-            const link = document.createElement('a');
             const safeName = (currentProphecyData?.name || '예언시').replace(/\s+/g, '_');
-            link.download = `천사의자동필기_${safeName}.png`;
-            link.href = canvas.toDataURL('image/png');
+            const fileName = `천사의자동필기_${safeName}.png`;
+            const dataUrl = canvas.toDataURL('image/png');
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+            // 1. 모바일 환경: Web Share API(사진 저장 시트) 우선 시도 후 미리보기 모달 제공
+            if (isMobile) {
+              const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+              if (blob && navigator.canShare && navigator.share) {
+                const file = new File([blob], fileName, { type: 'image/png' });
+                if (navigator.canShare({ files: [file] })) {
+                  latestImageFile = file;
+                  if (shareImageModalBtn) shareImageModalBtn.classList.remove('hidden');
+                  try {
+                    await navigator.share({
+                      files: [file],
+                      title: '천사의 자동필기 예언시'
+                    });
+                    showToast('공유 메뉴에서 [이미지 저장]을 누르면 사진첩에 보관됩니다.');
+                    return;
+                  } catch (shareErr) {
+                    if (shareErr && shareErr.name === 'AbortError') return;
+                  }
+                }
+              }
+
+              // 인앱 브라우저(카카오톡 등)처럼 파일 공유가 막힌 경우 길게 눌러 저장할 수 있는 모달 표시
+              if (generatedParchmentImg && imagePreviewModal) {
+                generatedParchmentImg.src = dataUrl;
+                imagePreviewModal.classList.remove('hidden');
+                showToast('이미지를 길게 눌러 사진첩에 저장해 주세요.');
+              }
+              return;
+            }
+
+            // 2. PC 데스크톱 환경: 즉시 파일 다운로드
+            const link = document.createElement('a');
+            link.download = fileName;
+            link.href = dataUrl;
+            document.body.appendChild(link);
             link.click();
-            showToast('양피지 이미지가 저장되었습니다.');
+            document.body.removeChild(link);
+            showToast('양피지 이미지가 다운로드되었습니다.');
           } catch (err) {
             showToast('이미지 저장 중 오류가 발생했습니다.');
           }
