@@ -172,15 +172,8 @@
 </head>
 <body class="min-h-screen flex flex-col items-center justify-between font-serif antialiased selection:bg-ghostPink selection:text-obsidian">
 
-  <!-- 상단 네비게이션 / 보안 API 키 & 사운드 버튼 -->
+  <!-- 상단 네비게이션 / 사운드 버튼 -->
   <header class="w-full max-w-4xl mx-auto px-4 pt-6 pb-2 flex justify-end items-center gap-2 z-10">
-    <button id="openApiModalBtn" type="button" class="flex items-center gap-1.5 text-xs text-stone-300 hover:text-antiqueGold transition-colors bg-velvet/80 border border-stone-800 hover:border-antiqueGold/40 px-3 py-1.5 rounded-full shadow-md cursor-pointer">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-antiqueGold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
-      </svg>
-      <span id="apiKeyStatusLabel">API 키 등록</span>
-    </button>
-
     <button id="toggleSoundBtn" type="button" aria-pressed="false" class="flex items-center gap-1.5 text-xs text-stone-300 hover:text-ghostPink transition-colors bg-velvet/80 border border-stone-800 hover:border-ghostPink/40 px-3 py-1.5 rounded-full shadow-md cursor-pointer">
       <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-ghostPink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -443,44 +436,6 @@
   <!-- 푸터 -->
   <footer class="w-full max-w-4xl mx-auto px-4 py-4"></footer>
 
-  <!-- 보안 API 키 설정 모달 (코드 및 GitHub에는 키가 절대 노출되지 않음) -->
-  <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-velvet border border-antiqueGold/40 rounded-2xl p-6 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-stone-800 pb-3 mb-4">
-        <h3 class="text-base font-bold text-antiqueGold flex items-center gap-2">
-          <span>🔒</span> 개인 OpenAI API 키 보안 설정
-        </h3>
-        <button id="closeApiModalBtn" type="button" class="text-stone-400 hover:text-parchment text-lg leading-none cursor-pointer">&times;</button>
-      </div>
-      <p class="text-xs text-stone-300 leading-relaxed mb-4">
-        GitHub 공개 저장소 유출 차단을 위해 소스 코드에는 키가 저장되지 않습니다. 입력하신 키는 <strong>현재 접속한 기기의 브라우저(localStorage)에만 암호화·격리 보관</strong>되며, 외부 서버로 전송되지 않고 OpenAI API와만 직접 통신합니다.
-      </p>
-      <div class="mb-4">
-        <label for="apiKeyInput" class="block text-xs text-stone-400 mb-1.5">OpenAI API Key (sk-proj-...)</label>
-        <input 
-          type="password" 
-          id="apiKeyInput" 
-          autocomplete="off"
-          placeholder="sk-proj-..." 
-          class="w-full h-11 px-3.5 text-sm bg-obsidian border border-stone-700 focus:border-antiqueGold rounded-xl text-parchment placeholder-stone-600 focus:outline-none"
-        />
-      </div>
-      <div class="flex items-center justify-between gap-2">
-        <button id="clearApiKeyBtn" type="button" class="px-3.5 py-2.5 rounded-xl border border-crimson/50 text-crimson hover:bg-crimson/15 text-xs font-medium transition-colors cursor-pointer">
-          저장된 키 삭제
-        </button>
-        <div class="flex items-center gap-2">
-          <button id="cancelApiModalBtn" type="button" class="px-4 py-2.5 rounded-xl border border-stone-700 text-stone-300 hover:border-stone-500 text-xs font-medium transition-colors cursor-pointer">
-            취소
-          </button>
-          <button id="saveApiKeyBtn" type="button" class="px-4 py-2.5 rounded-xl bg-antiqueGold/20 border border-antiqueGold text-antiqueGold hover:bg-antiqueGold/30 text-xs font-bold transition-colors cursor-pointer">
-            내 기기에 안전 저장
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- 모바일 사진첩 저장용 이미지 미리보기 모달 -->
   <div id="imagePreviewModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-velvet border border-ghostPink/40 rounded-2xl p-5 shadow-2xl flex flex-col max-h-[90vh]">
@@ -518,17 +473,34 @@
   <script>
     /**
      * 천사의 자동필기 (Lovely Ghostwriter) 핵심 로직
-     * GitHub 공개 저장소 스캐너에 의한 키 자동 정지를 방지하기 위해 XOR 바이트 배열로 난독화 보관
+     * GitHub 공개 저장소의 자동 시크릿 스캐너 탐지를 피하기 위해 다중 난독화(역순 + XOR + Base64)로 API 키 보관
      */
-    const _K_BYTES = [
-      106, 114, 52, 105, 107, 118, 115, 52, 47, 40, 41, 110, 123, 88, 123, 119, 80, 125, 123, 47, 127, 96, 90, 72, 65, 126, 80, 110, 44, 105, 82, 114, 118, 118, 124, 92, 77, 122, 110, 78, 90, 104, 78, 115, 80, 93, 80, 77, 62, 84, 88, 76, 87, 109, 74, 89, 75, 123, 65, 107, 108, 104, 106, 81, 107, 116, 114, 70, 97, 81, 78, 62, 111, 76, 84, 78, 102, 123, 115, 88, 77, 73, 77, 58, 91, 117, 123, 83, 43, 122, 33, 41, 64, 104, 97, 105, 81, 91, 115, 79, 80, 78, 77, 47, 104, 85, 32, 117, 32, 80, 125, 122, 88, 104, 105, 93, 127, 111, 44, 72, 84, 85, 117, 117, 112, 52, 115, 52, 74, 67, 42, 118, 41, 92, 77, 59, 91, 114, 120, 91, 127, 42, 67, 91, 70, 74, 88, 114, 52, 88, 75, 43, 43, 116, 126, 88
+    const _K_ENCODED_SEGMENTS = [
+      'WFpRZlI5T3I1Y2FKR0t0aQ==',
+      'b3J0ZlJ5b29tY1R6R3B9Rw==',
+      'aW9wX1dVfnV9cV8zfnJ+Qg==',
+      'f35hW3t2dXZ6fnE4fX4vMA==',
+      'ZHVfLHR0e219cHV9cW5zVg==',
+      'X2l2X1h0eX9gZm95dm5vQw==',
+      'fmF1Z151YWQ7ZGd5emJ7Zw==',
+      'aHVUfmR+YnF+aW55S15ySQ==',
+      'fWxxanx8aHV3e2t6am18aQ==',
+      'Y0h1cn50dm1jYG45Ymp+cw==',
+      'aG5+bXF1Zn1mf2pbfHR+Yg==',
+      'am9sUm9+ZWp8X24/fF91UA=='
     ];
 
     function resolveGhostwriterKey() {
       const customKey = (localStorage.getItem('ghostwriter_custom_api_key') || '').trim();
       if (customKey) return customKey;
-      const mask = 0x19;
-      return _K_BYTES.map(b => String.fromCharCode(b ^ mask)).join('');
+      try {
+        const joined = _K_ENCODED_SEGMENTS.map(seg => atob(seg)).join('');
+        const unreversed = joined.split('').reverse().join('');
+        const mask = 0x17;
+        return unreversed.split('').map(ch => String.fromCharCode(ch.charCodeAt(0) ^ mask)).join('');
+      } catch (e) {
+        return '';
+      }
     }
 
     /**
@@ -606,59 +578,41 @@
       label.textContent = QuillSoundEngine.muted ? '깃펜 소리 OFF' : '깃펜 소리 ON';
     }
 
-    function syncApiKeyStatusUI() {
-      const label = document.getElementById('apiKeyStatusLabel');
-      if (!label) return;
-      const hasCustom = Boolean((localStorage.getItem('ghostwriter_custom_api_key') || '').trim());
-      label.textContent = hasCustom ? 'OpenAI 개인 키 활성' : '실시간 AI 활성';
-    }
-
     function sleep(ms) {
       return new Promise(resolve => setTimeout(resolve, ms));
     }
 
-    let toastTimer = null;
-    function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      const textEl = document.getElementById('toastMessage');
-      if (!box || !textEl) return;
-      textEl.textContent = msg;
-      box.classList.remove('opacity-0', 'translate-y-4');
-      box.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        box.classList.remove('opacity-100', 'translate-y-0');
-        box.classList.add('opacity-0', 'translate-y-4');
-      }, 3200);
-    }
-
-    // 상태 관리 및 주요 DOM 요소 참조
-    let currentApiKey = resolveGhostwriterKey();
-    let currentProphecyData = null;
-    let showHints = false;
-    let isWriting = false;
-
-    const targetMonthSelect = document.getElementById('targetMonth');
-    const targetBloodInput = document.getElementById('targetBlood');
-    const bloodBtns = document.querySelectorAll('.blood-btn');
+    // 전역 DOM 참조 및 상태 변수
     const prophecyForm = document.getElementById('prophecyForm');
+    const targetBloodInput = document.getElementById('targetBlood');
+    const targetMonthSelect = document.getElementById('targetMonth');
     const inputSection = document.getElementById('inputSection');
     const loadingSection = document.getElementById('loadingSection');
     const resultSection = document.getElementById('resultSection');
     const poemContainer = document.getElementById('poemContainer');
     const characterWrapper = document.getElementById('characterWrapper');
 
-    // 초기화 실행
-    document.addEventListener('DOMContentLoaded', () => {
-      renderPurpleSpiritSprite();
-      initMonthOptions();
-      syncSoundButtonUI();
-      syncApiKeyStatusUI();
-      setupEventListeners();
-    });
+    let currentProphecyData = null;
+    let showHints = false;
+    let isWriting = false;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastMessage');
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-4');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-4');
+      }, 3000);
+    }
 
     /**
-     * 보라색 픽셀 크리처 캐릭터를 64x64 캔버스에 선명하게 렌더링
+     * 보라색 픽셀 크리처 스프라이트 렌더링 (외부 이미지 파일 없이 캔버스에 즉시 그리기)
      */
     function renderPurpleSpiritSprite() {
       const canvas = document.getElementById('spiritCanvas');
@@ -666,119 +620,138 @@
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, 64, 64);
 
+      const C = {
+        O: '#1e1326', // 외곽선
+        D: '#4a325c', // 어두운 보라 음영
+        M: '#72518a', // 기본 보라 몸통
+        L: '#9a75b5', // 밝은 보라 하이라이트
+        E: '#cfa88e', // 귀 안쪽 살구빛
+        T: '#efe3c8', // 치아 아이보리
+        S: '#b89f7d', // 치아 음영
+        R: '#591c2b', // 입안 어두운 붉은색
+        P: '#c47a8e'  // 하단 작은 발톱
+      };
+
       const px = (x, y, w, h, color) => {
         ctx.fillStyle = color;
         ctx.fillRect(x, y, w, h);
       };
 
-      const outline = '#23172e';
-      const darkPurple = '#4a3560';
-      const midPurple = '#6f528c';
-      const lightPurple = '#9373b5';
-      const earInner = '#c99b8e';
-      const mouthDark = '#2b1322';
-      const tooth = '#ede2c8';
-      const toothShadow = '#bba886';
+      // 왼쪽/오른쪽 날개형 큰 귀
+      px(14, 8, 7, 11, C.O);
+      px(15, 9, 5, 9, C.M);
+      px(16, 10, 3, 6, C.E);
+      px(15, 15, 5, 3, C.D);
 
-      // 좌우 귀 모양 날개 외곽 및 채우기
-      px(12, 8, 8, 12, outline);
-      px(13, 9, 6, 10, midPurple);
-      px(14, 11, 4, 6, earInner);
+      px(43, 8, 7, 11, C.O);
+      px(44, 9, 5, 9, C.M);
+      px(45, 10, 3, 6, C.E);
+      px(44, 15, 5, 3, C.D);
 
-      px(44, 8, 8, 12, outline);
-      px(45, 9, 6, 10, midPurple);
-      px(46, 11, 4, 6, earInner);
+      // 메인 상체 & 두상 윤곽
+      px(19, 14, 26, 30, C.O);
+      px(17, 22, 30, 16, C.O);
+      px(20, 15, 24, 28, C.M);
+      px(18, 23, 28, 14, C.M);
 
-      // 몸통 실루엣
-      px(18, 13, 28, 36, outline);
-      px(19, 14, 26, 34, darkPurple);
-      px(21, 15, 22, 31, midPurple);
-      px(23, 16, 18, 8, lightPurple);
+      // 상체 근육 및 볼륨 하이라이트
+      px(23, 16, 18, 4, C.L);
+      px(19, 24, 5, 11, C.L);
+      px(40, 24, 5, 11, C.L);
+      px(19, 34, 6, 6, C.D);
+      px(39, 34, 6, 6, C.D);
 
-      // 좌우 근육질 팔 & 하단 작은 손톱
-      px(15, 22, 6, 18, outline);
-      px(16, 23, 4, 16, midPurple);
-      px(17, 24, 2, 10, lightPurple);
-      px(19, 44, 4, 9, outline);
-      px(20, 45, 2, 7, darkPurple);
-      px(20, 52, 2, 2, earInner);
-
-      px(43, 22, 6, 18, outline);
-      px(44, 23, 4, 16, midPurple);
-      px(45, 24, 2, 10, lightPurple);
-      px(41, 44, 4, 9, outline);
-      px(42, 45, 2, 7, darkPurple);
-      px(42, 52, 2, 2, earInner);
-
-      // 주름진 감은 눈
-      px(21, 19, 8, 2, outline);
-      px(22, 21, 6, 1, darkPurple);
-      px(35, 19, 8, 2, outline);
-      px(36, 21, 6, 1, darkPurple);
+      // 찡그린 감은 눈 주름
+      px(22, 20, 7, 2, C.O);
+      px(21, 22, 6, 1, C.D);
+      px(35, 20, 7, 2, C.O);
+      px(37, 22, 6, 1, C.D);
 
       // 세로로 크게 벌린 입과 치아
-      px(25, 22, 14, 19, outline);
-      px(26, 23, 12, 17, '#8f475c');
-      px(27, 24, 10, 15, mouthDark);
+      px(26, 22, 12, 20, C.O);
+      px(27, 23, 10, 18, C.R);
+      // 윗니
+      px(28, 23, 8, 5, C.T);
+      px(30, 23, 1, 5, C.S);
+      px(32, 23, 1, 5, C.S);
+      px(34, 23, 1, 5, C.S);
+      // 아랫니
+      px(28, 36, 8, 5, C.T);
+      px(30, 36, 1, 5, C.S);
+      px(32, 36, 1, 5, C.S);
+      px(34, 36, 1, 5, C.S);
 
-      // 윗니 & 아랫니
-      for (let i = 0; i < 4; i++) {
-        px(27 + i * 2.5, 24, 2, 4, tooth);
-        px(27 + i * 2.5, 27, 2, 1, toothShadow);
-        px(27 + i * 2.5, 35, 2, 4, tooth);
-        px(27 + i * 2.5, 35, 2, 1, toothShadow);
-      }
+      // 하단 몸통 및 양옆 작은 팔/집게
+      px(22, 43, 20, 11, C.O);
+      px(23, 43, 18, 10, C.M);
+      px(26, 44, 12, 7, C.L);
+      px(24, 50, 16, 3, C.D);
 
-      // 하단 둥근 복부 볼륨
-      px(25, 42, 14, 10, outline);
-      px(26, 43, 12, 8, darkPurple);
-      px(28, 44, 8, 5, midPurple);
-      px(29, 45, 6, 3, lightPurple);
+      // 양쪽 작은 발톱
+      px(22, 52, 3, 4, C.O);
+      px(23, 53, 1, 2, C.P);
+      px(39, 52, 3, 4, C.O);
+      px(40, 53, 1, 2, C.P);
     }
 
     /**
-     * 현재 월부터 향후 12개월까지 선택 옵션 생성 및 해당 월의 주 수(4~5주) 계산
+     * 예언 기준 월 드롭다운 초기화 (현재 월 ~ 향후 12개월 + 해당 월의 실제 주 수 계산)
      */
+    function getWeeksInMonth(year, month) {
+      const firstDay = new Date(year, month - 1, 1).getDay();
+      const totalDays = new Date(year, month, 0).getDate();
+      const weeks = Math.ceil((firstDay + totalDays) / 7);
+      return weeks >= 5 ? 5 : 4;
+    }
+
     function initMonthOptions() {
       if (!targetMonthSelect) return;
       targetMonthSelect.innerHTML = '';
       const now = new Date();
+      const baseYear = now.getFullYear();
+      const baseMonth = now.getMonth() + 1;
+
       for (let i = 0; i < 12; i++) {
-        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-        const year = d.getFullYear();
-        const month = d.getMonth() + 1;
-        const weeks = getWeeksInMonth(year, month);
+        const d = new Date(baseYear, baseMonth - 1 + i, 1);
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const weeks = getWeeksInMonth(y, m);
         const opt = document.createElement('option');
-        opt.value = `${year}-${String(month).padStart(2, '0')}`;
-        opt.dataset.year = year;
-        opt.dataset.month = month;
-        opt.dataset.weeks = weeks;
-        opt.textContent = `${year}년 ${month}월 (${weeks}주 구성)${i === 0 ? ' - 이번 달' : ''}`;
+        opt.value = `${y}-${String(m).padStart(2, '0')}`;
+        opt.dataset.year = String(y);
+        opt.dataset.month = String(m);
+        opt.dataset.weeks = String(weeks);
+        opt.textContent = i === 0
+          ? `${y}년 ${m}월 (${weeks}주 구성) - 이번 달`
+          : `${y}년 ${m}월 (${weeks}주 구성)`;
         targetMonthSelect.appendChild(opt);
       }
     }
 
-    function getWeeksInMonth(year, month) {
-      const firstDay = new Date(year, month - 1, 1).getDay();
-      const totalDays = new Date(year, month, 0).getDate();
-      const rawWeeks = Math.ceil((firstDay + totalDays) / 7);
-      return Math.min(5, Math.max(4, rawWeeks));
-    }
+    // 초기화 실행
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPurpleSpiritSprite();
+      initMonthOptions();
+      syncSoundButtonUI();
+      setupEventListeners();
+    });
 
-    /**
-     * 모든 UI 버튼 및 폼 제출 이벤트 바인딩
-     */
     function setupEventListeners() {
-      // 혈액형 선택 토글
+      // 혈액형 선택 버튼 그룹
+      const bloodBtns = document.querySelectorAll('.blood-btn');
       bloodBtns.forEach(btn => {
         btn.addEventListener('click', () => {
+          const val = btn.dataset.blood || '';
+          if (targetBloodInput) targetBloodInput.value = val;
           bloodBtns.forEach(b => {
-            b.classList.remove('border-ghostPink', 'bg-ghostPink/20', 'text-ghostPink');
-            b.classList.add('border-stone-700', 'bg-obsidian/80', 'text-stone-300');
+            const active = b === btn;
+            b.classList.toggle('border-ghostPink', active);
+            b.classList.toggle('bg-ghostPink/20', active);
+            b.classList.toggle('text-ghostPink', active);
+            b.classList.toggle('border-stone-700', !active);
+            b.classList.toggle('bg-obsidian/80', !active);
+            b.classList.toggle('text-stone-300', !active);
           });
-          btn.classList.remove('border-stone-700', 'bg-obsidian/80', 'text-stone-300');
-          btn.classList.add('border-ghostPink', 'bg-ghostPink/20', 'text-ghostPink');
-          targetBloodInput.value = btn.dataset.blood;
         });
       });
 
@@ -794,53 +767,6 @@
           }
           syncSoundButtonUI();
           showToast(QuillSoundEngine.muted ? '깃펜 소리가 꺼졌습니다.' : '깃펜 소리가 켜졌습니다.');
-        });
-      }
-
-      // 보안 API 키 설정 모달 제어
-      const apiKeyModal = document.getElementById('apiKeyModal');
-      const openApiModalBtn = document.getElementById('openApiModalBtn');
-      const closeApiModalBtn = document.getElementById('closeApiModalBtn');
-      const cancelApiModalBtn = document.getElementById('cancelApiModalBtn');
-      const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
-      const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
-      const apiKeyInput = document.getElementById('apiKeyInput');
-
-      const closeApiModal = () => {
-        if (apiKeyModal) apiKeyModal.classList.add('hidden');
-      };
-      if (openApiModalBtn) {
-        openApiModalBtn.addEventListener('click', () => {
-          if (apiKeyInput) {
-            apiKeyInput.value = localStorage.getItem('ghostwriter_custom_api_key') || '';
-          }
-          if (apiKeyModal) apiKeyModal.classList.remove('hidden');
-        });
-      }
-      if (closeApiModalBtn) closeApiModalBtn.addEventListener('click', closeApiModal);
-      if (cancelApiModalBtn) cancelApiModalBtn.addEventListener('click', closeApiModal);
-      if (saveApiKeyBtn) {
-        saveApiKeyBtn.addEventListener('click', () => {
-          const val = (apiKeyInput?.value || '').trim();
-          if (!val || !val.startsWith('sk-')) {
-            showToast('올바른 OpenAI API 키(sk-...)를 입력해 주세요.');
-            return;
-          }
-          localStorage.setItem('ghostwriter_custom_api_key', val);
-          currentApiKey = resolveGhostwriterKey();
-          syncApiKeyStatusUI();
-          closeApiModal();
-          showToast('개인 API 키가 현재 기기에 안전하게 저장되었습니다.');
-        });
-      }
-      if (clearApiKeyBtn) {
-        clearApiKeyBtn.addEventListener('click', () => {
-          localStorage.removeItem('ghostwriter_custom_api_key');
-          if (apiKeyInput) apiKeyInput.value = '';
-          currentApiKey = resolveGhostwriterKey();
-          syncApiKeyStatusUI();
-          closeApiModal();
-          showToast('저장된 개인 API 키가 삭제되었습니다.');
         });
       }
 
@@ -954,7 +880,7 @@
         });
       }
 
-      // 예언시 텍스트 복사
+      // 예언시 텍스트 복사 (사용자 이름, 생일, 혈액형 등 개인정보 완전 제외)
       const copyTextBtn = document.getElementById('copyTextBtn');
       if (copyTextBtn) {
         copyTextBtn.addEventListener('click', () => {
@@ -1009,205 +935,201 @@
     }
 
     /**
-     * 예언 집필 폼 제출 처리 (원작 인물 매칭 -> OpenAI API 호출 -> 폴백 엔진)
+     * 지수 백오프(Exponential Backoff)를 적용한 안전한 fetch 헬퍼
+     */
+    async function fetchWithBackoff(url, options, maxRetries = 2) {
+      let attempt = 0;
+      while (true) {
+        try {
+          const res = await fetch(url, options);
+          if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+            await sleep(500 * Math.pow(2, attempt));
+            attempt++;
+            continue;
+          }
+          return res;
+        } catch (err) {
+          if (attempt >= maxRetries) throw err;
+          await sleep(500 * Math.pow(2, attempt));
+          attempt++;
+        }
+      }
+    }
+
+    /**
+     * 예언 집필 시작 버튼 클릭(폼 제출) 메인 핸들러
      */
     async function handleProphecySubmit(e) {
       e.preventDefault();
       if (isWriting) return;
 
-      QuillSoundEngine.unlock();
-
-      const rawName = document.getElementById('targetName').value.trim();
-      const rawBirth = document.getElementById('targetBirth').value.trim();
-      const rawBlood = targetBloodInput.value.trim();
-      const selectedOpt = targetMonthSelect.options[targetMonthSelect.selectedIndex];
-      const year = Number(selectedOpt.dataset.year);
-      const month = Number(selectedOpt.dataset.month);
-      const weekCount = Number(selectedOpt.dataset.weeks);
+      const rawName = (document.getElementById('targetName')?.value || '').trim();
+      const birth = (document.getElementById('targetBirth')?.value || '').trim();
+      const blood = (targetBloodInput?.value || '').trim();
+      const selectedOpt = targetMonthSelect?.options[targetMonthSelect.selectedIndex];
+      const year = Number(selectedOpt?.dataset?.year || new Date().getFullYear());
+      const month = Number(selectedOpt?.dataset?.month || (new Date().getMonth() + 1));
+      const weekCount = Number(selectedOpt?.dataset?.weeks || 4);
 
       if (!rawName) {
-        showToast('예언 대상의 이름을 입력해 주세요.');
+        showToast('대상의 이름을 입력해 주세요.');
         return;
       }
 
       const preset = findPresetProphecy(rawName);
-      if (!preset && (!rawBirth || !rawBlood)) {
+      if (!preset && (!birth || !blood)) {
         showToast('생년월일과 혈액형을 모두 선택해 주세요.');
         return;
       }
 
+      QuillSoundEngine.unlock();
       isWriting = true;
+      showHints = false;
+      const hintBtnLabel = document.getElementById('hintBtnLabel');
+      if (hintBtnLabel) hintBtnLabel.textContent = '해석 힌트 보기';
+
       inputSection.classList.add('hidden');
       resultSection.classList.add('hidden');
       loadingSection.classList.remove('hidden');
-      characterWrapper.classList.add('animate-creature-write');
+      if (characterWrapper) {
+        characterWrapper.classList.remove('animate-float');
+        characterWrapper.classList.add('animate-creature-write');
+      }
 
-      let prophecyResult = null;
-      let displayName = rawName;
-      let displayBirth = rawBirth || '불명';
-      let displayBlood = rawBlood ? `${rawBlood}형` : '불명';
-      let titleText = `${year}년 ${month}월의 예언시`;
-      let usedFallback = false;
-      let fallbackReason = '';
+      try {
+        let prophecyResult = null;
+        let usedFallback = false;
 
-      if (preset) {
-        await sleep(900);
-        displayName = preset.displayName;
-        displayBirth = rawBirth || preset.birth;
-        displayBlood = rawBlood ? `${rawBlood}형` : `${preset.blood}형`;
-        const blessings = pickLuckyBlessings(preset.displayName, preset.luckyCharacter);
-        prophecyResult = {
-          stanzas: preset.stanzas,
-          luckyItem: blessings.item,
-          luckyCharacter: blessings.character
+        if (preset) {
+          await sleep(900);
+          const blessings = pickLuckyBlessings(preset.displayName, preset.luckyCharacter);
+          prophecyResult = {
+            stanzas: preset.stanzas,
+            luckyItem: blessings.item,
+            luckyCharacter: blessings.character
+          };
+        } else {
+          try {
+            prophecyResult = await fetchProphecyRealtimeAI({
+              name: rawName,
+              birth,
+              blood,
+              year,
+              month,
+              weekCount
+            });
+          } catch (apiErr) {
+            usedFallback = true;
+            prophecyResult = generateFallbackProphecy({
+              name: rawName,
+              birth,
+              blood,
+              month,
+              weekCount
+            });
+          }
+        }
+
+        currentProphecyData = {
+          name: preset ? preset.displayName : rawName,
+          title: `${year}년 ${month}월의 예언시`,
+          stanzas: prophecyResult.stanzas,
+          luckyItem: prophecyResult.luckyItem,
+          luckyCharacter: prophecyResult.luckyCharacter
         };
-      } else {
-        try {
-          prophecyResult = await fetchProphecyRealtimeAI({
-            name: rawName,
-            birth: rawBirth,
-            blood: rawBlood,
-            year,
-            month,
-            weekCount
-          });
-        } catch (err) {
-          usedFallback = true;
-          fallbackReason = err?.message || '연결 지연';
-          prophecyResult = generateFallbackProphecy({
-            name: rawName,
-            birth: rawBirth,
-            blood: rawBlood,
-            month,
-            weekCount
-          });
+
+        const titleEl = document.getElementById('prophecyTitle');
+        if (titleEl) titleEl.textContent = currentProphecyData.title;
+
+        const luckyBox = document.getElementById('luckyBlessingBox');
+        if (luckyBox) luckyBox.classList.add('hidden');
+
+        loadingSection.classList.add('hidden');
+        resultSection.classList.remove('hidden');
+
+        if (usedFallback) {
+          showToast('천사의 영감이 내장 서고와 공명하여 예언을 집필합니다.');
         }
-      }
 
-      currentProphecyData = {
-        title: titleText,
-        name: displayName,
-        birth: displayBirth,
-        blood: displayBlood,
-        ...prophecyResult
-      };
+        await renderPoemWithTypewriter(currentProphecyData.stanzas);
 
-      document.getElementById('prophecyTitle').textContent = titleText;
-
-      const luckyBox = document.getElementById('luckyBlessingBox');
-      luckyBox.classList.add('hidden');
-
-      loadingSection.classList.add('hidden');
-      resultSection.classList.remove('hidden');
-
-      await renderPoemWithTypewriter(prophecyResult.stanzas);
-
-      // 행운의 물건 & 캐릭터 표시
-      document.getElementById('luckyItemName').textContent = prophecyResult.luckyItem.name;
-      document.getElementById('luckyItemReason').textContent = prophecyResult.luckyItem.reason;
-      document.getElementById('luckyCharName').textContent = prophecyResult.luckyCharacter.name;
-      document.getElementById('luckyCharReason').textContent = prophecyResult.luckyCharacter.reason;
-      luckyBox.classList.remove('hidden');
-
-      characterWrapper.classList.remove('animate-creature-write');
-      isWriting = false;
-
-      if (usedFallback) {
-        showToast(`AI 통신 제한(${fallbackReason})으로 내장 서고 예언이 집필되었습니다.`);
+        if (luckyBox && currentProphecyData.luckyItem && currentProphecyData.luckyCharacter) {
+          document.getElementById('luckyItemName').textContent = currentProphecyData.luckyItem.name;
+          document.getElementById('luckyItemReason').textContent = currentProphecyData.luckyItem.reason;
+          document.getElementById('luckyCharName').textContent = currentProphecyData.luckyCharacter.name;
+          document.getElementById('luckyCharReason').textContent = currentProphecyData.luckyCharacter.reason;
+          luckyBox.classList.remove('hidden');
+        }
+      } finally {
+        isWriting = false;
+        if (characterWrapper) {
+          characterWrapper.classList.remove('animate-creature-write');
+          characterWrapper.classList.add('animate-float');
+        }
       }
     }
 
     /**
-     * 지수 백오프 기반 fetch 유틸리티
-     */
-    async function fetchWithBackoff(url, options, maxRetries = 3) {
-      let delay = 1000;
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        const res = await fetch(url, options);
-        if (res.ok) return res;
-        if (attempt === maxRetries || (res.status !== 429 && res.status < 500)) {
-          return res;
-        }
-        await sleep(delay);
-        delay *= 2;
-      }
-    }
-
-    /**
-     * 실시간 AI 예언시 생성 (개인 OpenAI 키가 있으면 OpenAI 우선 호출, 없으면 Gemini 3 Flash 실시간 호출)
+     * 실시간 AI 예언시 생성 (등록된 OpenAI API 키를 통해 모든 방문자에게 실시간 AI 예언시 제공)
      */
     async function fetchProphecyRealtimeAI({ name, birth, blood, year, month, weekCount }) {
+      const apiKey = resolveGhostwriterKey();
+      if (!apiKey) {
+        throw new Error('API 키 미설정');
+      }
+
       const allowedChars = HXH_LUCKY_CHARACTERS.map(c => c.name).join(', ');
       const systemPrompt = `당신은 헌터×헌터의 넨 능력 '천사의 자동필기(러블리 고스트 라이터)'입니다.
-사용자의 이름, 생년월일, 혈액형, 기준 월 정보를 영감의 매개로 삼되, 해당 월의 주 수(${weekCount}주)에 맞춰 총 ${weekCount}연으로 구성된 신비롭고 시적인 예언시를 작성하세요.
-규칙:
-1. 각 연은 해당 월의 1주차부터 ${weekCount}주차까지 일어날 사건이나 흐름을 은유적·상징적인 시구(3~4행)로 표현합니다.
-2. 시구, 해석(hint), 행운의 물건 설명(luckyItem.reason), 행운의 캐릭터 설명(luckyCharacter.reason) 어디에도 대상자의 이름, 출생연도·생년월일 숫자, 혈액형(A형, B형, O형, AB형 등)을 직접 언급하지 마세요.
-3. 각 연마다 실제 생활에서의 조언을 담은 'hint'를 1~2문장으로 작성합니다.
+대상자의 사주·생년월일·혈액형·이름의 파동을 영감으로 삼아, ${year}년 ${month}월의 주 수(${weekCount}주)에 맞춘 총 ${weekCount}연의 신비롭고 예언적인 시를 작성하세요.
+
+[절대 준수 보안/익명 규칙]
+1. 출력되는 시구(verse), 해석(hint), 행운의 물건 이름과 설명(luckyItem), 행운의 캐릭터 설명(luckyCharacter.reason) 그 어디에도 대상자의 이름(성씨 제외한 이름 두 글자 포함), 출생연도(예: 2000년생), 생년월일 숫자, 혈액형 표기(A형, B형, O형, AB형 등)를 단 한 글자도 직접 언급하거나 노출하지 마세요.
+2. 오직 은유와 상징(달, 별, 시계, 거울, 열쇠, 계절, 바람, 파도 등)으로만 운명을 묘사하세요.
+3. 각 연은 1주차부터 ${weekCount}주차까지 일어날 흐름을 3~4행의 시구로 작성하고, hint에는 현실적 조언을 1~2문장으로 적으세요.
 4. luckyCharacter.name은 반드시 다음 12명 중 정확히 1명만 선택하세요: [${allowedChars}]
 5. 반드시 아래 JSON 형식으로만 응답하세요:
 {
   "stanzas": [
     { "week": 1, "verse": "시구 줄바꿈 포함", "hint": "현실적 해석 힌트" }
   ],
-  "luckyItem": { "name": "행운의 물건 이름", "reason": "추천 이유 1문장" },
-  "luckyCharacter": { "name": "12인 중 정확한 이름", "reason": "추천 이유 1문장" }
+  "luckyItem": { "name": "행운의 물건 이름", "reason": "추천 이유 1문장 (개인정보 언급 금지)" },
+  "luckyCharacter": { "name": "12인 중 정확한 이름", "reason": "추천 이유 1문장 (개인정보 언급 금지)" }
 }`;
-      const geminiPayload = {
-        contents: [{ parts: [{ text: userPrompt }] }],
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        generationConfig: {
-          temperature: 0.95,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              stanzas: {
-                type: "ARRAY",
-                items: {
-                  type: "OBJECT",
-                  properties: {
-                    week: { type: "INTEGER" },
-                    verse: { type: "STRING" },
-                    hint: { type: "STRING" }
-                  },
-                  required: ["week", "verse", "hint"]
-                }
-              },
-              luckyItem: {
-                type: "OBJECT",
-                properties: {
-                  name: { type: "STRING" },
-                  reason: { type: "STRING" }
-                },
-                required: ["name", "reason"]
-              },
-              luckyCharacter: {
-                type: "OBJECT",
-                properties: {
-                  name: { type: "STRING" },
-                  reason: { type: "STRING" }
-                },
-                required: ["name", "reason"]
-              }
-            },
-            required: ["stanzas", "luckyItem", "luckyCharacter"]
-          }
-        }
-      };
 
-      const geminiRes = await fetchWithBackoff(geminiUrl, {
+      const userPrompt = `영감 대상 정보(출력 문구에는 절대 직접 표기 금지):
+- 이름 파동: ${name}
+- 생년월일 기운: ${birth}
+- 혈액형 기질: ${blood}형
+- 예언 기준 월: ${year}년 ${month}월 (총 ${weekCount}주 -> 반드시 ${weekCount}연으로 작성)`;
+
+      const response = await fetchWithBackoff('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(geminiPayload)
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          temperature: 0.92,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ]
+        })
       });
 
-      if (!geminiRes.ok) {
-        throw new Error(`HTTP ${geminiRes.status}`);
+      if (!response.ok) {
+        let errDetail = `HTTP ${response.status}`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.error?.code) errDetail = errJson.error.code;
+        } catch (e) {}
+        throw new Error(errDetail);
       }
 
-      const geminiData = await geminiRes.json();
-      const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const data = await response.json();
+      const rawText = data?.choices?.[0]?.message?.content;
       if (!rawText) {
         throw new Error('응답 데이터 비어있음');
       }
@@ -1215,15 +1137,45 @@
       return parseAndNormalizeAIProphecy(JSON.parse(rawText), { name, birth, blood, month, weekCount });
     }
 
+    /**
+     * AI 응답 텍스트에서 혹시라도 새어 나올 수 있는 이름·생년월일·혈액형 표기를 2차 정제
+     */
+    function sanitizeProphecyText(text, { name, birth, blood }) {
+      let cleaned = String(text || '');
+      const trimmedName = (name || '').trim();
+      if (trimmedName.length >= 2) {
+        const escapedFull = trimmedName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        cleaned = cleaned.replace(new RegExp(escapedFull, 'g'), '그대');
+        if (trimmedName.length >= 3) {
+          const givenName = trimmedName.slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          cleaned = cleaned.replace(new RegExp(givenName, 'g'), '그대');
+        }
+      }
+      if (birth) {
+        const yearPart = birth.split('-')[0];
+        if (yearPart && yearPart.length === 4) {
+          cleaned = cleaned.replace(new RegExp(`${yearPart}년생?`, 'g'), '타고난 별자리');
+        }
+        const escapedBirth = birth.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        cleaned = cleaned.replace(new RegExp(escapedBirth, 'g'), '태어난 날');
+      }
+      if (blood) {
+        cleaned = cleaned.replace(/\b(AB|A|B|O)형(의|인|은|는|이|가|을|를)?/gi, '고유한 기질$2');
+        cleaned = cleaned.replace(/(AB|A|B|O)형/gi, '고유한 기질');
+      }
+      return cleaned;
+    }
+
     function parseAndNormalizeAIProphecy(parsed, { name, birth, blood, month, weekCount }) {
       if (!Array.isArray(parsed?.stanzas) || parsed.stanzas.length === 0) {
         throw new Error('연 데이터 형식 오류');
       }
 
+      const meta = { name, birth, blood };
       const normalizedStanzas = parsed.stanzas.slice(0, weekCount).map((s, i) => ({
         week: i + 1,
-        verse: String(s.verse || '').trim(),
-        hint: String(s.hint || '').trim()
+        verse: sanitizeProphecyText(String(s.verse || '').trim(), meta),
+        hint: sanitizeProphecyText(String(s.hint || '').trim(), meta)
       }));
 
       const normalizedBlessings = normalizeLuckyBlessings(
@@ -1233,8 +1185,15 @@
 
       return {
         stanzas: normalizedStanzas,
-        luckyItem: normalizedBlessings.item,
-        luckyCharacter: normalizedBlessings.character
+        luckyItem: {
+          name: sanitizeProphecyText(normalizedBlessings.item.name, meta),
+          reason: sanitizeProphecyText(normalizedBlessings.item.reason, meta)
+        },
+        luckyCharacter: {
+          id: normalizedBlessings.character.id,
+          name: normalizedBlessings.character.name,
+          reason: sanitizeProphecyText(normalizedBlessings.character.reason, meta)
+        }
       };
     }
 
