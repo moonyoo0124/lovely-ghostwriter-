@@ -173,7 +173,7 @@
 </head>
 <body class="font-serif min-h-screen flex flex-col justify-between selection:bg-crimson selection:text-parchment">
 
-  <!-- 상단 네비게이션 / 사운드 & 설정 버튼 -->
+  <!-- 상단 네비게이션 / 사운드 버튼 -->
   <header class="w-full max-w-4xl mx-auto px-4 pt-6 pb-2 flex justify-end items-center gap-2 z-10">
     <button id="toggleSoundBtn" type="button" aria-pressed="false" class="flex items-center gap-1.5 text-xs text-stone-300 hover:text-ghostPink transition-colors bg-velvet/80 border border-stone-800 hover:border-ghostPink/40 px-3 py-1.5 rounded-full shadow-md cursor-pointer">
       <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-ghostPink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -187,14 +187,6 @@
         <line x1="17" y1="9" x2="23" y2="15"></line>
       </svg>
       <span id="soundBtnLabel">깃펜 소리 ON</span>
-    </button>
-
-    <button id="openSettingsBtn" type="button" class="flex items-center gap-1.5 text-xs text-stone-400 hover:text-ghostPink transition-colors bg-velvet/80 border border-stone-800 hover:border-ghostPink/40 px-3 py-1.5 rounded-full shadow-md cursor-pointer">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-      </svg>
-      <span>API 키 설정</span>
     </button>
   </header>
 
@@ -385,7 +377,12 @@
               <div class="text-[11px] font-bold tracking-wider text-crimson uppercase mb-1">
                 ✦ 행운의 캐릭터 (Hunter × Hunter)
               </div>
-              <div id="luckyCharName" class="text-base font-bold text-ink mb-1">-</div>
+              <div class="flex items-center gap-2.5 mb-1.5">
+                <div class="w-10 h-10 rounded-lg bg-[#1a1523] border border-amber-900/40 p-1 flex items-center justify-center shrink-0 shadow-inner">
+                  <canvas id="luckyCharPixelCanvas" width="16" height="16" class="w-full h-full pixel-creature"></canvas>
+                </div>
+                <div id="luckyCharName" class="text-base font-bold text-ink">-</div>
+              </div>
               <p id="luckyCharReason" class="text-xs text-amber-950/85 leading-relaxed">-</p>
             </div>
           </div>
@@ -460,169 +457,328 @@
     </div>
   </div>
 
-  <!-- API 키 설정 모달 -->
-  <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-velvet border border-antiqueGold/40 rounded-2xl max-w-md w-full p-6 shadow-2xl">
-      <div class="flex justify-between items-center border-b border-stone-800 pb-3 mb-4">
-        <h3 class="text-base font-bold text-antiqueGold">OpenAI API 키 설정</h3>
-        <button id="closeSettingsBtn" type="button" class="text-stone-400 hover:text-white text-lg cursor-pointer">&times;</button>
-      </div>
-      <p class="text-xs text-stone-400 mb-4 leading-relaxed">
-        예언시 자동 집필을 위해 OpenAI API 키를 사용합니다. 기본 키가 설정되어 있으나, 원하실 경우 본인의 API 키로 변경하여 저장할 수 있습니다.
-      </p>
-      <div class="space-y-3">
-        <label class="block text-xs text-stone-300">API Key (sk-...)</label>
-        <input 
-          type="password" 
-          id="apiKeyInput" 
-          class="w-full bg-obsidian border border-stone-700 rounded-xl px-3 py-2.5 text-xs text-parchment focus:border-ghostPink focus:outline-none"
-          placeholder="sk-proj-..."
-        />
-        <div class="flex justify-end gap-2 pt-2">
-          <button id="restoreDefaultKeyBtn" type="button" class="px-3 py-2 rounded-lg text-xs text-stone-400 hover:text-stone-200 border border-stone-800 cursor-pointer">
-            기본 키로 복원
-          </button>
-          <button id="saveApiKeyBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-ghostPink text-obsidian hover:bg-ghostGlow transition-colors cursor-pointer">
-            저장하기
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
     /**
      * 천사의 자동필기 (Lovely Ghostwriter) 핵심 로직
      */
     const DEFAULT_API_KEY = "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";
 
-    // 웹 오디오(Web Audio API) 기반 양피지 깃펜 집필 사운드 신디사이저
+    /**
+     * 양피지에 깃펜으로 글자를 쓸 때 사각거리는 소리를 합성하는 Web Audio 엔진
+     */
     const QuillSoundEngine = {
       ctx: null,
+      noiseBuffer: null,
       muted: localStorage.getItem('ghostwriter_sound_muted') === 'true',
-      lastStrokeTime: 0,
+      lastPlayTime: 0,
 
-      unlock() {
-        try {
+      init() {
+        if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return null;
-          if (!this.ctx) {
-            this.ctx = new AudioCtx();
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          const sampleRate = this.ctx.sampleRate;
+          const length = Math.floor(sampleRate * 0.12);
+          const buffer = this.ctx.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.03));
           }
-          if (this.ctx.state === 'suspended') {
-            this.ctx.resume();
-          }
-          return this.ctx;
-        } catch (e) {
-          return null;
+          this.noiseBuffer = buffer;
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
         }
       },
 
-      playStroke(char = '') {
-        if (this.muted) return;
-        if (!char || /\s/.test(char)) return;
+      unlock() {
+        this.init();
+      },
 
-        const ctx = this.unlock();
-        if (!ctx || ctx.state !== 'running') return;
+      playStroke(char) {
+        if (this.muted || !char || /\s/.test(char)) return;
+        this.init();
+        if (!this.ctx || !this.noiseBuffer) return;
 
-        const now = ctx.currentTime;
-        if (now - this.lastStrokeTime < 0.022) return;
-        this.lastStrokeTime = now;
+        const now = this.ctx.currentTime;
+        if (now - this.lastPlayTime < 0.025) return;
+        this.lastPlayTime = now;
 
-        const duration = 0.032 + Math.random() * 0.025;
-        const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
-        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.playbackRate.value = 0.85 + Math.random() * 0.45;
 
-        for (let i = 0; i < sampleCount; i++) {
-          const t = i / sampleCount;
-          const env = Math.sin(Math.PI * t) * Math.pow(1 - t, 1.4);
-          const scratch = Math.sin(i * (0.45 + Math.random() * 0.35));
-          data[i] = ((Math.random() * 2 - 1) * 0.65 + scratch * 0.35) * env;
-        }
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1800 + Math.random() * 1100;
+        filter.Q.value = 2.4;
 
-        const noiseSource = ctx.createBufferSource();
-        noiseSource.buffer = buffer;
-
-        const bandpass = ctx.createBiquadFilter();
-        bandpass.type = 'bandpass';
-        bandpass.frequency.setValueAtTime(2200 + Math.random() * 1400, now);
-        bandpass.Q.setValueAtTime(2.6, now);
-
-        const highpass = ctx.createBiquadFilter();
-        highpass.type = 'highpass';
-        highpass.frequency.setValueAtTime(950, now);
-
-        const gain = ctx.createGain();
+        const gain = this.ctx.createGain();
+        const peakGain = /[.,!?…]/.test(char) ? 0.14 : 0.09;
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.055 + Math.random() * 0.025, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+        gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
 
-        noiseSource.connect(bandpass);
-        bandpass.connect(highpass);
-        highpass.connect(gain);
-        gain.connect(ctx.destination);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
 
-        noiseSource.start(now);
-        noiseSource.stop(now + duration + 0.005);
+        src.start(now);
+        src.stop(now + 0.06);
       }
     };
 
-    // 헌터×헌터 행운의 캐릭터 & 물건 카탈로그
+    // 헌터×헌터 행운의 캐릭터 12인 (지정 목록) & 물건 카탈로그
     const HXH_LUCKY_CHARACTERS = [
       {
-        name: '크라피카',
-        reason: '흔들리지 않는 집념과 냉철한 통찰로 중요한 선택과 거래에서 핵심을 꿰뚫어 줍니다.'
-      },
-      {
+        id: 'gon',
         name: '곤 프릭스',
+        aliases: ['곤프릭스', '곤'],
         reason: '예측 불가능한 직관과 순수한 돌파력으로 막힌 길 앞에서도 뜻밖의 기회를 끌어당깁니다.'
       },
       {
-        name: '킬루아 조르딕',
+        id: 'killua',
+        name: '키르아 조르딕',
+        aliases: ['키르아조르딕', '킬루아조르딕', '키르아', '킬루아'],
         reason: '위험을 직감하는 민첩함과 침착한 결단으로 위기 속에서 불필요한 손실을 막아줍니다.'
       },
       {
-        name: '레오리오 팔라디나이트',
+        id: 'leorio',
+        name: '레오리오 파라디나이트',
+        aliases: ['레오리오파라디나이트', '레오리오팔라디나이트', '레오리오'],
         reason: '동료를 향한 진심과 흔들리지 않는 정의감이 주변의 신임과 따뜻한 인연을 불러옵니다.'
       },
       {
-        name: '히소카 모로',
-        reason: '판세를 뒤집는 기발한 수와 대담한 변수로 정체된 흐름에 짜릿한 전환점을 만듭니다.'
+        id: 'kurapika',
+        name: '크라피카',
+        aliases: ['크라피카'],
+        reason: '흔들리지 않는 집념과 냉철한 통찰로 중요한 선택과 거래에서 핵심을 꿰뚫어 줍니다.'
       },
       {
-        name: '클로로 루실후르',
-        reason: '치밀한 설계와 꿰뚫어 보는 안목으로 복잡한 상황 속에서도 주도권을 쥐게 돕습니다.'
+        id: 'tonpa',
+        name: '통파',
+        aliases: ['통파'],
+        reason: '오랜 경험에서 우러나온 눈치와 처세술로 함정과 변수 속에서도 교묘히 위기를 피해 가게 돕습니다.'
       },
       {
-        name: '샤르나크 류세이',
-        reason: '정보를 엮어내는 기민함과 전략적 계산으로 중요한 순간에 유리한 패를 쥐게 합니다.'
-      },
-      {
-        name: '시즈크 무라사키',
-        reason: '불필요한 미련과 잡념을 말끔히 쓸어내듯 정리하며 가벼운 마음으로 나아가게 합니다.'
-      },
-      {
-        name: '파크노다',
-        reason: '타인의 진심과 숨겨진 맥락을 읽어내는 감각이 오해를 풀고 깊은 이해를 이끌어냅니다.'
-      },
-      {
-        name: '노부나가 하자마',
-        reason: '한번 마음먹은 길을 끝까지 밀어붙이는 우직함과 결단력이 흔들림 없는 추진력을 줍니다.'
-      },
-      {
+        id: 'illumi',
         name: '이르미 조르딕',
+        aliases: ['이르미조르딕', '이르미'],
         reason: '감정에 휘둘리지 않는 냉철한 거리 두기로 실수를 줄이고 계획을 끝까지 완수하게 합니다.'
       },
       {
-        name: '비스켓 크루거',
-        reason: '기본기를 다듬는 단단한 수련과 날카로운 조언으로 실력을 한 단계 끌어올려 줍니다.'
+        id: 'chrollo',
+        name: '클로로 루실후르',
+        aliases: ['클로로루실후르', '클로로'],
+        reason: '치밀한 설계와 꿰뚫어 보는 안목으로 복잡한 상황 속에서도 주도권을 쥐게 돕습니다.'
       },
       {
+        id: 'meruem',
+        name: '메르엠',
+        aliases: ['메르엠'],
+        reason: '압도적인 통찰과 판의 흐름을 읽는 집중력으로 어떤 난관 앞에서도 정점을 향한 길을 엽니다.'
+      },
+      {
+        id: 'komugi',
+        name: '코무기',
+        aliases: ['코무기'],
+        reason: '하나에 온 마음을 쏟는 순수한 몰입과 성실함이 보이지 않던 승리의 한 수를 깨우쳐 줍니다.'
+      },
+      {
+        id: 'ging',
+        name: '진 프릭스',
+        aliases: ['진프릭스', '진'],
+        reason: '틀에 얽매이지 않는 자유로운 발상과 몇 수 앞을 내다보는 감각이 새로운 모험으로 이끕니다.'
+      },
+      {
+        id: 'kite',
+        name: '카이토',
+        aliases: ['카이토'],
+        reason: '냉정한 상황 판단과 끝까지 책임을 다하는 신중함이 예기치 못한 변수 속에서도 길을 지켜줍니다.'
+      },
+      {
+        id: 'netero',
         name: '아이작 네테로',
+        aliases: ['아이작네테로', '네테로'],
         reason: '세월을 넘어선 내공과 흔들리지 않는 기백으로 큰 시험 앞에서도 담대함을 더해줍니다.'
       }
     ];
+
+    /**
+     * 지정된 12인의 헌터×헌터 캐릭터 미니 픽셀 아바타(16x16) 렌더링
+     */
+    function renderLuckyCharacterPixel(charId) {
+      const canvas = document.getElementById('luckyCharPixelCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 16, 16);
+
+      const p = (x, y, w, h, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+      };
+
+      const skin = '#f5cbb0';
+      const skinDark = '#d8a586';
+      const white = '#f8fafc';
+
+      // 공통 얼굴 베이스
+      const drawBaseHead = (s = skin, sd = skinDark) => {
+        p(4, 5, 8, 7, s);
+        p(5, 12, 6, 1, sd);
+        p(4, 13, 8, 3, '#334155');
+      };
+
+      switch (charId) {
+        case 'gon': {
+          // 뾰족한 검은 츠ンツン 헤어 + 초록 상의
+          p(4, 1, 2, 3, '#143d29');
+          p(7, 0, 2, 4, '#143d29');
+          p(10, 1, 2, 3, '#143d29');
+          p(3, 3, 10, 3, '#111827');
+          drawBaseHead();
+          p(5, 7, 2, 2, '#3b2314');
+          p(9, 7, 2, 2, '#3b2314');
+          p(4, 13, 8, 3, '#16a34a');
+          p(5, 13, 6, 1, '#f97316');
+          break;
+        }
+        case 'killua': {
+          // 은발 뻗친 머리 + 푸른 눈 + 남색 터틀넥
+          p(3, 2, 10, 4, '#e2e8f0');
+          p(2, 4, 2, 3, '#cbd5e1');
+          p(12, 4, 2, 3, '#cbd5e1');
+          p(5, 1, 2, 2, '#f1f5f9');
+          p(9, 1, 2, 2, '#f1f5f9');
+          drawBaseHead('#f8d7c2', '#dfb195');
+          p(5, 7, 2, 2, '#2563eb');
+          p(9, 7, 2, 2, '#2563eb');
+          p(4, 13, 8, 3, '#1e3a8a');
+          break;
+        }
+        case 'leorio': {
+          // 올백 짧은 흑발 + 둥근 선글라스 + 정장 & 넥타이
+          p(4, 2, 8, 3, '#111827');
+          drawBaseHead();
+          p(4, 7, 3, 2, '#0f172a');
+          p(9, 7, 3, 2, '#0f172a');
+          p(7, 7, 2, 1, '#94a3b8');
+          p(7, 10, 2, 1, '#78350f');
+          p(3, 13, 10, 3, '#1e293b');
+          p(7, 13, 2, 3, white);
+          p(7, 14, 2, 2, '#dc2626');
+          break;
+        }
+        case 'kurapika': {
+          // 금발 단발 + 파란 머리띠 + 파란 의상
+          p(3, 2, 10, 4, '#facc15');
+          p(3, 5, 2, 6, '#eab308');
+          p(11, 5, 2, 6, '#eab308');
+          p(4, 4, 8, 1, '#2563eb');
+          drawBaseHead('#fbe0cc', '#e2b798');
+          p(5, 7, 2, 2, '#475569');
+          p(9, 7, 2, 2, '#475569');
+          p(4, 13, 8, 3, '#1d4ed8');
+          p(5, 13, 6, 1, '#f97316');
+          break;
+        }
+        case 'tonpa': {
+          // 둥근 얼굴 + 붉은 코 + 파란 반팔
+          p(4, 2, 8, 3, '#292524');
+          p(3, 5, 10, 8, '#eab996');
+          p(5, 7, 2, 1, '#1c1917');
+          p(9, 7, 2, 1, '#1c1917');
+          p(7, 8, 2, 2, '#dc2626');
+          p(6, 11, 4, 1, '#7c2d12');
+          p(2, 13, 12, 3, '#3b82f6');
+          break;
+        }
+        case 'illumi': {
+          // 긴 생머리 흑발 + 크고 둥근 검은 눈
+          p(3, 2, 10, 4, '#09090b');
+          p(2, 5, 2, 10, '#09090b');
+          p(12, 5, 2, 10, '#09090b');
+          drawBaseHead('#f8e1d4', '#dfb7a2');
+          p(5, 7, 2, 2, '#09090b');
+          p(9, 7, 2, 2, '#09090b');
+          p(4, 13, 8, 3, '#4d7c0f');
+          break;
+        }
+        case 'chrollo': {
+          // 올백 흑발 + 이마 역십자 + 보라빛 털코트
+          p(4, 2, 8, 3, '#111827');
+          drawBaseHead('#f3d2be', '#d4a78c');
+          p(7, 4, 2, 2, '#4c1d95');
+          p(5, 7, 2, 2, '#1f2937');
+          p(9, 7, 2, 2, '#1f2937');
+          p(3, 13, 10, 3, '#311042');
+          p(3, 13, 2, 2, '#f8fafc');
+          p(11, 13, 2, 2, '#f8fafc');
+          break;
+        }
+        case 'meruem': {
+          // 개미 왕 투구 머리 + 초록빛 피부 + 보라 갑각
+          p(3, 1, 10, 5, '#14532d');
+          p(2, 3, 2, 3, '#052e16');
+          p(12, 3, 2, 3, '#052e16');
+          drawBaseHead('#86efac', '#4ade80');
+          p(5, 7, 2, 2, '#7f1d1d');
+          p(9, 7, 2, 2, '#7f1d1d');
+          p(4, 13, 8, 3, '#581c87');
+          break;
+        }
+        case 'komugi': {
+          // 양갈래 백발 + 콧물 포인트 + 분홍 기모노
+          p(3, 2, 10, 4, '#f1f5f9');
+          p(1, 5, 2, 7, '#e2e8f0');
+          p(13, 5, 2, 7, '#e2e8f0');
+          drawBaseHead('#fde6d8', '#e6bfa8');
+          p(5, 8, 2, 1, '#64748b');
+          p(9, 8, 2, 1, '#64748b');
+          p(8, 10, 1, 2, '#bae6fd');
+          p(4, 13, 8, 3, '#f472b6');
+          break;
+        }
+        case 'ging': {
+          // 흰 두건/터번 + 덥수룩한 수염과 흑발
+          p(3, 1, 10, 4, '#e2e8f0');
+          p(3, 5, 1, 4, '#1e293b');
+          p(12, 5, 1, 4, '#1e293b');
+          drawBaseHead('#e5b595', '#c8916e');
+          p(5, 7, 2, 2, '#1c1917');
+          p(9, 7, 2, 2, '#1c1917');
+          p(5, 11, 6, 2, '#334155');
+          p(4, 13, 8, 3, '#78350f');
+          break;
+        }
+        case 'kite': {
+          // 긴 백발/은발 + 파란 모자
+          p(3, 1, 10, 3, '#1e3a8a');
+          p(2, 3, 12, 1, '#1d4ed8');
+          p(2, 4, 2, 11, '#e2e8f0');
+          p(12, 4, 2, 11, '#e2e8f0');
+          drawBaseHead('#f5d5c0', '#d8ae94');
+          p(5, 7, 2, 2, '#78350f');
+          p(9, 7, 2, 2, '#78350f');
+          p(4, 13, 8, 3, '#334155');
+          break;
+        }
+        case 'netero':
+        default: {
+          // 백발 상투 + 긴 흰 수염 + 도복
+          p(7, 0, 2, 3, '#f8fafc');
+          p(4, 3, 8, 2, '#e2e8f0');
+          drawBaseHead('#eec2a4', '#cf9c7b');
+          p(5, 7, 2, 1, '#1e293b');
+          p(9, 7, 2, 1, '#1e293b');
+          p(5, 10, 6, 5, '#f8fafc');
+          p(6, 15, 4, 1, '#cbd5e1');
+          p(3, 13, 2, 3, '#f59e0b');
+          p(11, 13, 2, 3, '#f59e0b');
+          break;
+        }
+      }
+    }
 
     const HXH_LUCKY_ITEMS = [
       { name: '만년필과 작은 수첩', reason: '스치는 생각과 중요한 약속을 기록해 두면 예언의 실마리를 놓치지 않게 됩니다.' },
@@ -646,7 +802,11 @@
 
       let character = null;
       if (preferredCharacterName) {
-        character = HXH_LUCKY_CHARACTERS.find(c => c.name.includes(preferredCharacterName)) || null;
+        const normPref = preferredCharacterName.replace(/\s+/g, '');
+        character = HXH_LUCKY_CHARACTERS.find(c =>
+          c.name.replace(/\s+/g, '').includes(normPref) ||
+          c.aliases.some(a => normPref.includes(a))
+        ) || null;
       }
       if (!character) {
         character = HXH_LUCKY_CHARACTERS[absHash % HXH_LUCKY_CHARACTERS.length];
@@ -663,12 +823,24 @@
       }
       const itemName = (rawBlessing.luckyItem?.name || '').trim() || fallback.item.name;
       const itemReason = (rawBlessing.luckyItem?.reason || '').trim() || fallback.item.reason;
-      const charName = (rawBlessing.luckyCharacter?.name || '').trim() || fallback.character.name;
-      const charReason = (rawBlessing.luckyCharacter?.reason || '').trim() || fallback.character.reason;
 
+      const rawCharName = (rawBlessing.luckyCharacter?.name || '').replace(/\s+/g, '');
+      const matchedChar = HXH_LUCKY_CHARACTERS.find(c =>
+        c.name.replace(/\s+/g, '') === rawCharName ||
+        c.aliases.some(a => rawCharName.includes(a))
+      );
+
+      if (!matchedChar) {
+        return {
+          item: { name: itemName, reason: itemReason },
+          character: fallback.character
+        };
+      }
+
+      const charReason = (rawBlessing.luckyCharacter?.reason || '').trim() || matchedChar.reason;
       return {
         item: { name: itemName, reason: itemReason },
-        character: { name: charName, reason: charReason }
+        character: { id: matchedChar.id, name: matchedChar.name, reason: charReason }
       };
     }
 
@@ -703,7 +875,7 @@
         displayName: '노부나가 하자마',
         birth: '불명',
         blood: 'B',
-        luckyCharacter: '노부나가 하자마',
+        luckyCharacter: '곤 프릭스',
         stanzas: [
           {
             label: '제1연',
@@ -722,7 +894,7 @@
         displayName: '시즈크 무라사키',
         birth: '불명',
         blood: 'O',
-        luckyCharacter: '시즈크 무라사키',
+        luckyCharacter: '클로로 루실후르',
         stanzas: [
           {
             label: '제1연',
@@ -741,7 +913,7 @@
         displayName: '샤르나크 류세이',
         birth: '불명',
         blood: 'O',
-        luckyCharacter: '샤르나크 류세이',
+        luckyCharacter: '키르아 조르딕',
         stanzas: [
           {
             label: '제1연',
@@ -760,7 +932,7 @@
         displayName: '히소카 모로',
         birth: '6월 6일',
         blood: 'B',
-        luckyCharacter: '히소카 모로',
+        luckyCharacter: '이르미 조르딕',
         stanzas: [
           {
             label: '제1연',
@@ -779,7 +951,7 @@
         displayName: '파크노다',
         birth: '불명',
         blood: 'O',
-        luckyCharacter: '파크노다',
+        luckyCharacter: '크라피카',
         stanzas: [
           {
             label: '제1연',
@@ -813,7 +985,7 @@
     }
 
     // 상태 관리 및 주요 DOM 요소 참조
-    let currentApiKey = localStorage.getItem('ghostwriter_api_key') || DEFAULT_API_KEY;
+    let currentApiKey = DEFAULT_API_KEY;
     let currentProphecyData = null;
     let showHints = false;
     let isWriting = false;
@@ -1127,38 +1299,6 @@
         document.getElementById('hintBtnLabel').textContent = '해석 힌트 보기';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
-
-      // API 키 설정 모달 제어
-      const settingsModal = document.getElementById('settingsModal');
-      const apiKeyInput = document.getElementById('apiKeyInput');
-
-      document.getElementById('openSettingsBtn').addEventListener('click', () => {
-        apiKeyInput.value = currentApiKey;
-        settingsModal.classList.remove('hidden');
-      });
-
-      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
-        settingsModal.classList.add('hidden');
-      });
-
-      document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
-        const val = apiKeyInput.value.trim();
-        if (!val) {
-          showToast('API 키를 입력해주세요.');
-          return;
-        }
-        currentApiKey = val;
-        localStorage.setItem('ghostwriter_api_key', val);
-        settingsModal.classList.add('hidden');
-        showToast('API 키가 저장되었습니다.');
-      });
-
-      document.getElementById('restoreDefaultKeyBtn').addEventListener('click', () => {
-        currentApiKey = DEFAULT_API_KEY;
-        apiKeyInput.value = DEFAULT_API_KEY;
-        localStorage.removeItem('ghostwriter_api_key');
-        showToast('기본 API 키로 복원되었습니다.');
-      });
     }
 
     /**
@@ -1234,6 +1374,7 @@
       document.getElementById('luckyItemReason').textContent = blessings.item.reason;
       document.getElementById('luckyCharName').textContent = blessings.character.name;
       document.getElementById('luckyCharReason').textContent = blessings.character.reason;
+      renderLuckyCharacterPixel(blessings.character.id);
 
       loadingSection.classList.add('hidden');
       resultSection.classList.remove('hidden');
@@ -1265,7 +1406,8 @@
    - 맹목적인 저주보다는 다가올 기회, 변화, 혹은 피해야 할 선택에 대한 시적 경고와 조언을 담으세요.
 3. 각 연(verse)은 2~3줄의 아름다운 시구로 구성하며, 줄바꿈(\\n)을 포함하세요.
 4. 각 연마다 그 구절이 현실에서 어떤 의미인지 풀이해주는 짧은 '해석 힌트(hint)'를 함께 작성하세요.
-5. 예언의 분위기와 어울리는 '행운의 물건(luckyItem)' 1개와 '헌터×헌터 행운의 캐릭터(luckyCharacter)' 1명을 추천하고 짧은 이유를 함께 작성하세요.
+5. 예언의 분위기와 어울리는 '행운의 물건(luckyItem)' 1개와 아래 12명 중 '헌터×헌터 행운의 캐릭터(luckyCharacter)' 1명을 반드시 선택해 짧은 이유와 함께 작성하세요.
+   [선택 가능 캐릭터 목록: 곤 프릭스, 키르아 조르딕, 레오리오 파라디나이트, 크라피카, 통파, 이르미 조르딕, 클로로 루실후르, 메르엠, 코무기, 진 프릭스, 카이토, 아이작 네테로]
 6. 반드시 아래의 순수 JSON 형식으로만 응답하세요. 마크다운 코드블록 없이 JSON만 반환하세요.
 
 {
@@ -1364,7 +1506,8 @@
             reason: "흔들리는 상황 속에서도 자신만의 속도와 타이밍을 잃지 않도록 중심을 잡아줍니다."
           },
           luckyCharacter: {
-            name: "킬루아 조르딕",
+            id: "killua",
+            name: "키르아 조르딕",
             reason: "주변의 소음에 휘둘리지 않는 냉철한 통찰력이 셋째 주의 갈림길에서 빛을 발합니다."
           },
           verses: [
@@ -1396,6 +1539,7 @@
             reason: "복잡한 선택의 순간에 가장 소중한 목표 하나를 선명하게 비추어 줍니다."
           },
           luckyCharacter: {
+            id: "gon",
             name: "곤 프릭스",
             reason: "망설임 없이 정면을 돌파하는 순수한 추진력이 닫혀 있던 성문을 여는 열쇠가 됩니다."
           },
